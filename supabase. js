@@ -1,4 +1,4 @@
-const SUPABASE_URL = "ضع_رابط_مشروعك_هنا";
+const SUPABASE_URL = "https://ifvuwguywjrlrjwomptp.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "ضع_مفتاحك_العام_هنا";
 
 const supabaseClient = window.supabase.createClient(
