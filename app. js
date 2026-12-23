@@ -1,0 +1,14 @@
+
+// نظام بصمة طعمية للمطاعم
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const status = document.getElementById("connectionStatus");
+
+  if (typeof supabaseClient !== "undefined") {
+    status.textContent = "تم تحميل نظام الاتصال بقاعدة البيانات";
+    status.style.color = "green";
+  } else {
+    status.textContent = "تعذر الاتصال بقاعدة البيانات";
+    status.style.color = "red";
+  }
+});
