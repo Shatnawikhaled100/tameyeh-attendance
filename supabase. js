@@ -1,0 +1,8 @@
+
+const SUPABASE_URL = "ضع رابط مشروع Supabase هنا";
+const SUPABASE_ANON_KEY = "ضع مفتاح anon أو publishable هنا";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
