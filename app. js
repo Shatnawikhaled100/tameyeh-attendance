@@ -1,14 +1,23 @@
-
 // نظام بصمة طعمية للمطاعم
 
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener("DOMContentLoaded", () => {
   const status = document.getElementById("connectionStatus");
 
-  if (typeof supabaseClient !== "undefined") {
-    status.textContent = "تم تحميل نظام الاتصال بقاعدة البيانات";
+  try {
+    if (!window.supabase) {
+      throw new Error("Supabase library not loaded");
+    }
+
+    if (typeof supabaseClient === "undefined") {
+      throw new Error("Supabase client not initialized");
+    }
+
+    status.textContent = "تم تحميل إعدادات الاتصال بنجاح";
     status.style.color = "green";
-  } else {
-    status.textContent = "تعذر الاتصال بقاعدة البيانات";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "يوجد خطأ في إعداد الاتصال";
     status.style.color = "red";
   }
 });
