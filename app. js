@@ -1,30 +1,65 @@
 
-// نظام الحضور والانصراف - طعميه للمطاعم
-
 document.addEventListener("DOMContentLoaded", function () {
-    const status = document.getElementById("connectionStatus");
+  const status = document.getElementById("connectionStatus");
+  const inputs = document.querySelectorAll(".login input");
+  const loginButton = document.querySelector(".login button");
 
+  const employeeNumber = inputs[0];
+  const password = inputs[1];
+
+  loginButton.addEventListener("click", async function () {
     try {
-        if (!status) {
-            console.error("لم يتم العثور على عنصر حالة الاتصال");
-            return;
-        }
+      const number = employeeNumber.value.trim();
+      const pass = password.value;
 
-        if (!window.supabase) {
-            throw new Error("مكتبة Supabase لم يتم تحميلها");
-        }
+      if (!number || !pass) {
+        status.textContent = "أدخل الرقم الوظيفي وكلمة المرور";
+        status.style.color = "red";
+        return;
+      }
 
-        if (typeof supabaseClient === "undefined") {
-            throw new Error("لم يتم إنشاء اتصال Supabase");
-        }
+      if (number !== "1994") {
+        status.textContent = "الرقم الوظيفي غير مسجل";
+        status.style.color = "red";
+        return;
+      }
 
-        status.textContent = "تم تحميل إعدادات الاتصال بنجاح";
-        status.style.color = "green";
+      status.textContent = "جاري تسجيل الدخول...";
+
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email: "Shatnawikhaled100@gmail.com",
+          password: pass
+        });
+
+      if (error) throw error;
+
+      const { data: employee, error: profileError } =
+        await supabaseClient
+          .from("employees")
+          .select("*")
+          .eq("id", data.user.id)
+          .single();
+
+      if (profileError) throw profileError;
+
+      if (!employee.is_active) {
+        await supabaseClient.auth.signOut();
+        throw new Error("حساب الموظف غير مفعل");
+      }
+
+      document.querySelector(".login").innerHTML = `
+        <h1>أهلاً ${employee.full_name}</h1>
+        <h3>نظام الحضور والانصراف</h3>
+        <p>الرقم الوظيفي: ${employee.employee_number}</p>
+        <p>الفرع: ${employee.branch_name || "غير محدد"}</p>
+        <p style="color:green">تم تسجيل الدخول بنجاح</p>
+      `;
 
     } catch (error) {
-        console.error("خطأ النظام:", error);
-
-        status.textContent = "خطأ في إعداد الاتصال: " + error.message;
-        status.style.color = "red";
+      status.textContent = "تعذر تسجيل الدخول: " + error.message;
+      status.style.color = "red";
     }
+  });
 });
+
