@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://ifvuwguywjrlrjwomptp.supabase.co";
 
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmdnV3Z3V5d2pybHJqd29tcHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTAzMzQsImV4cCI6MjExMzU2NjMzNH0.r8LfOSynFUGVIaeHL3lrdLbqhvdTVD2XLrqxiFKlIv0  ";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmdnV3Z3V5d2pybHJqd29tcHRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTAzMzQsImV4cCI6MjExMzU2NjMzNH0.r8LfOSynFUGVIaeHL3lrdLbqhvdTVD2XLrqxiFKlIv0";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
