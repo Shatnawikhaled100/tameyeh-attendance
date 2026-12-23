@@ -1,20 +1,67 @@
 
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>طعميه للمطاعم - نظام الحضور</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
+  <title>طعميه للمطاعم | نظام الدوام</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f5f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .login {
+      background: white;
+      width: 85%;
+      max-width: 380px;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px #0001;
+      text-align: center;
+    }
+    h1 { color: #26364a; }
+    p { color: #777; }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #26364a;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    #connectionStatus { font-size: 13px; }
+  </style>
 </head>
 <body>
-  <h1>نظام بصمة الدوام</h1>
-  <h2>شركة طعميه للمطاعم</h2>
-  <p>مرحباً بك في نظام تسجيل الحضور والانصراف.</p>
+  <div class="login">
+    <h1>طعميه للمطاعم</h1>
+    <h3>نظام الحضور والانصراف</h3>
+    <p id="connectionStatus">جاري تجهيز النظام...</p>
+    <input type="text" placeholder="رقم الموظف">
+    <input type="password" placeholder="كلمة المرور">
+    <button type="button">تسجيل الدخول</button>
+    <p>نظام إدارة دوام الموظفين</p>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>
