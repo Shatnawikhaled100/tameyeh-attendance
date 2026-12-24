@@ -27,9 +27,7 @@
       text-align: center;
     }
 
-    h1 {
-      color: #26364a;
-    }
+    h1 { color: #26364a; }
 
     input {
       box-sizing: border-box;
@@ -52,6 +50,13 @@
       cursor: pointer;
     }
 
+    #forgotPassword {
+      margin-top: 12px;
+      background: white;
+      color: #198754;
+      border: 1px solid #198754;
+    }
+
     #connectionStatus {
       font-size: 13px;
       overflow-wrap: anywhere;
@@ -69,30 +74,26 @@
     <p id="connectionStatus">جاري تجهيز النظام...</p>
 
     <form id="loginForm">
-      <input
-        id="employeeNumber"
-        type="text"
-        placeholder="رقم الموظف"
-        required
-      >
+      <input id="employeeNumber" type="text"
+        placeholder="رقم الموظف" required>
 
-      <input
-        id="password"
-        type="password"
-        placeholder="كلمة المرور"
-        required
-      >
+      <input id="password" type="password"
+        placeholder="كلمة المرور" required>
 
       <button type="submit" id="loginButton">
         تسجيل الدخول
       </button>
     </form>
 
+    <button type="button" id="forgotPassword">
+      نسيت كلمة المرور؟
+    </button>
+
     <p id="loginMessage"></p>
     <p>نظام إدارة دوام الموظفين</p>
   </div>
 
-  <script src="./supabase.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./supabase.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>
