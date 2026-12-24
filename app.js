@@ -1,69 +1,75 @@
+
 document.addEventListener("DOMContentLoaded", function () {
   const status = document.getElementById("connectionStatus");
   const form = document.getElementById("loginForm");
   const employeeNumber = document.getElementById("employeeNumber");
   const password = document.getElementById("password");
   const loginBox = document.querySelector(".login");
+  const loginButton = document.getElementById("loginButton");
 
   function showMessage(message, color = "red") {
     status.textContent = message;
     status.style.color = color;
   }
 
-  if (!form || !employeeNumber || !password || !status) {
-    alert("يوجد خطأ في عناصر صفحة تسجيل الدخول");
+  if (!form || !employeeNumber || !password || !status || !loginBox) {
+    alert("خطأ في عناصر صفحة تسجيل الدخول");
     return;
   }
 
-  if (
-    typeof window.supabaseClient === "undefined" &&
-    typeof supabaseClient === "undefined"
-  ) {
-    showMessage("فشل الاتصال بقاعدة البيانات");
+  const db = window.supabaseClient;
+
+  if (!db) {
+    showMessage("فشل تحميل الاتصال بقاعدة البيانات");
     return;
   }
-
-  const db =
-    window.supabaseClient ||
-    supabaseClient;
 
   showMessage("تم تجهيز الاتصال بقاعدة البيانات", "green");
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
 
+    const number = employeeNumber.value.trim();
+    const pass = password.value;
+
+    if (!number || !pass) {
+      showMessage("أدخل الرقم الوظيفي وكلمة المرور");
+      return;
+    }
+
+    if (number !== "1994") {
+      showMessage("الرقم الوظيفي غير مسجل");
+      return;
+    }
+
     try {
-      const number = employeeNumber.value.trim();
-      const pass = password.value;
+      loginButton.disabled = true;
+      loginButton.textContent = "جاري تسجيل الدخول...";
+      showMessage("جاري التحقق من البيانات...", "#26364a");
 
-      if (!number || !pass) {
-        showMessage("أدخل الرقم الوظيفي وكلمة المرور");
-        return;
-      }
-
-      showMessage("جاري تسجيل الدخول...", "#26364a");
-
-      if (number !== "1994") {
-        throw new Error("الرقم الوظيفي غير مسجل");
-      }
-
-      const { data, error } = await db.auth.signInWithPassword({
+      const result = await db.auth.signInWithPassword({
         email: "Shatnawikhaled100@gmail.com",
         password: pass
       });
 
-      if (error) throw error;
+      if (result.error) {
+        throw result.error;
+      }
 
-      const { data: employee, error: profileError } = await db
+      const user = result.data.user;
+
+      const profile = await db
         .from("employees")
-        .select("*")
-        .eq("id", data.user.id)
+        .select("id, employee_number, full_name, branch_name, is_active")
+        .eq("id", user.id)
         .single();
 
-      if (profileError) {
+      if (profile.error) {
         await db.auth.signOut();
-        throw profileError;
+        throw profile.error;
       }
+
+      const employee = profile.data;
 
       if (!employee.is_active) {
         await db.auth.signOut();
@@ -79,8 +85,10 @@ document.addEventListener("DOMContentLoaded", function () {
       `;
 
     } catch (error) {
-      showMessage("تعذر تسجيل الدخول: " + error.message, "red");
       console.error("Login Error:", error);
+      showMessage("تعذر تسجيل الدخول: " + error.message, "red");
+      loginButton.disabled = false;
+      loginButton.textContent = "تسجيل الدخول";
     }
   });
 });
