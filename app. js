@@ -1,33 +1,52 @@
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
+
   const status = document.getElementById("connectionStatus");
   const form = document.getElementById("loginForm");
   const employeeNumber = document.getElementById("employeeNumber");
   const password = document.getElementById("password");
+  const loginBox = document.querySelector(".login");
 
-  if (!form || !employeeNumber || !password) {
-    status.textContent = "خطأ: عناصر تسجيل الدخول غير موجودة";
+  function showMessage(message, color = "red") {
+    status.textContent = message;
+    status.style.color = color;
+  }
+
+  // فحص عناصر الصفحة
+  if (!form || !employeeNumber || !password || !status) {
+    alert("خطأ في عناصر صفحة تسجيل الدخول");
     return;
   }
 
+  // فحص اتصال Supabase
+  if (
+    typeof supabaseClient === "undefined" ||
+    !supabaseClient
+  ) {
+    showMessage("فشل تحميل الاتصال بقاعدة البيانات");
+    return;
+  }
+
+  showMessage("تم تجهيز الاتصال", "green");
+
+  // استقبال إرسال نموذج الدخول
   form.addEventListener("submit", async function (event) {
+
     event.preventDefault();
 
     try {
+
       const number = employeeNumber.value.trim();
       const pass = password.value;
 
       if (!number || !pass) {
-        status.textContent = "أدخل الرقم الوظيفي وكلمة المرور";
+        showMessage("أدخل الرقم الوظيفي وكلمة المرور");
         return;
       }
 
-      status.textContent = "جاري تسجيل الدخول...";
+      showMessage("جاري تسجيل الدخول...", "#26364a");
 
-      if (typeof supabaseClient === "undefined") {
-        throw new Error("الاتصال بقاعدة البيانات غير جاهز");
-      }
-
+      // حساب المدير الحالي
       if (number !== "1994") {
         throw new Error("الرقم الوظيفي غير مسجل");
       }
@@ -38,8 +57,11 @@ document.addEventListener("DOMContentLoaded", function () {
           password: pass
         });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
+      // جلب بيانات الموظف
       const { data: employee, error: profileError } =
         await supabaseClient
           .from("employees")
@@ -47,24 +69,38 @@ document.addEventListener("DOMContentLoaded", function () {
           .eq("id", data.user.id)
           .single();
 
-      if (profileError) throw profileError;
+      if (profileError) {
+        await supabaseClient.auth.signOut();
+        throw profileError;
+      }
 
       if (!employee.is_active) {
         await supabaseClient.auth.signOut();
         throw new Error("حساب الموظف غير مفعل");
       }
 
-      document.querySelector(".login").innerHTML = `
-        <h1>أهلاً ${employee.full_name}</h1>
+      // عرض صفحة الترحيب
+      loginBox.innerHTML = `
+        <h1>أهلاً ${employee.full_name || "بالمدير"}</h1>
         <h3>نظام الحضور والانصراف</h3>
         <p>الرقم الوظيفي: ${employee.employee_number}</p>
         <p>الفرع: ${employee.branch_name || "غير محدد"}</p>
-        <p style="color:green">تم تسجيل الدخول بنجاح</p>
+        <p style="color:green">
+          تم تسجيل الدخول بنجاح
+        </p>
       `;
 
     } catch (error) {
-      status.textContent = "تعذر تسجيل الدخول: " + error.message;
-      status.style.color = "red";
+
+      showMessage(
+        "تعذر تسجيل الدخول: " + error.message,
+        "red"
+      );
+
+      console.error("Login Error:", error);
+
     }
+
   });
+
 });
