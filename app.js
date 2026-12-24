@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
       result.textContent = "";
 
       try {
-        const { data, error } = await db.functions.invoke("create-manager", {
+        const { data, error } = await db.functions.invoke("Creat-maneger", {
           body: {
             full_name,
             employee_number,
