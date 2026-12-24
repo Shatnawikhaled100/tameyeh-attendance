@@ -26,6 +26,57 @@ document.addEventListener("DOMContentLoaded", function () {
 
   showMessage("تم تجهيز الاتصال بقاعدة البيانات", "green");
 
+  // إنشاء رابط نسيت كلمة المرور
+  const forgotPassword = document.createElement("button");
+  forgotPassword.type = "button";
+  forgotPassword.textContent = "نسيت كلمة المرور؟";
+  forgotPassword.style.cssText = `
+    display:block;
+    width:100%;
+    margin-top:12px;
+    padding:12px;
+    background:#ffffff;
+    color:#198754;
+    border:1px solid #198754;
+    border-radius:8px;
+    font-size:15px;
+    cursor:pointer;
+  `;
+
+  form.appendChild(forgotPassword);
+
+  // إرسال رابط استعادة كلمة المرور
+  forgotPassword.addEventListener("click", async function () {
+    try {
+      forgotPassword.disabled = true;
+      showMessage("جاري إرسال رابط استعادة كلمة المرور...", "#26364a");
+
+      const result = await db.auth.resetPasswordForEmail(
+        "Shatnawikhaled100@gmail.com",
+        {
+          redirectTo:
+            "https://shatnawikhaled100.github.io/tameyeh-attendance/reset-password.html"
+        }
+      );
+
+      if (result.error) {
+        throw result.error;
+      }
+
+      showMessage(
+        "تم إرسال رابط استعادة كلمة المرور. افحص بريدك الإلكتروني.",
+        "green"
+      );
+
+    } catch (error) {
+      console.error("Reset Password Error:", error);
+      showMessage("تعذر إرسال الرابط: " + error.message, "red");
+    } finally {
+      forgotPassword.disabled = false;
+    }
+  });
+
+  // تسجيل الدخول
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
 
