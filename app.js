@@ -1,152 +1,59 @@
 
-document.addEventListener("DOMContentLoaded", async function () {
-  const status = document.getElementById("connectionStatus");
-  const form = document.getElementById("loginForm");
-  const employeeNumber = document.getElementById("employeeNumber");
-  const password = document.getElementById("password");
-  const loginBox = document.querySelector(".login");
-  const loginButton = document.getElementById("loginButton");
-  const forgotButton = document.getElementById("forgotPassword");
-
+document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
 
-  function showMessage(message, color = "red") {
-    if (status) {
-      status.textContent = message;
-      status.style.color = color;
+  const status = document.getElementById("connectionStatus");
+  const form = document.getElementById("loginForm");
+  const numberInput = document.getElementById("employeeNumber");
+  const passwordInput = document.getElementById("password");
+  const loginButton = document.getElementById("loginButton");
+  const message = document.getElementById("loginMessage");
+  const forgotButton = document.getElementById("forgotPassword");
+  const loginBox = document.querySelector(".login");
+
+  const branches = [
+    {
+      id: "032d1a0b-66ac-4b83-aa2e-3a3c05a7bfe8",
+      name: "مجمع عمان"
+    },
+    {
+      id: "591fc9f9-d729-41fe-aae7-241853400db3",
+      name: "دوار العيادات"
+    },
+    {
+      id: "a368322e-42df-4c80-982f-fcd682a4bc5e",
+      name: "إربد الأهلية"
+    },
+    {
+      id: "c860ed54-a6ec-4128-abe8-23ecddb129f7",
+      name: "دوار الدرة"
+    },
+    {
+      id: "ecc6f13b-5564-46e6-8e5d-c61099ad1e08",
+      name: "شارع الجامعة"
     }
-  }
+  ];
 
   if (!db) {
-    showMessage("فشل تحميل الاتصال بقاعدة البيانات");
+    status.textContent = "تعذر الاتصال بقاعدة البيانات. تحقق من ملف supabase.js";
     return;
   }
 
-  showMessage("تم تجهيز الاتصال بقاعدة البيانات", "green");
+  status.textContent = "النظام متصل بقاعدة البيانات";
 
-  // استعادة كلمة المرور
-  if (forgotButton) {
-    forgotButton.addEventListener("click", async function () {
-      try {
-        forgotButton.disabled = true;
-        showMessage("جاري إرسال رابط الاستعادة...", "#26364a");
-
-        const { error } = await db.auth.resetPasswordForEmail(
-          "Shatnawikhaled100@gmail.com",
-          {
-            redirectTo:
-              "https://shatnawikhaled100.github.io/tameyeh-attendance/reset-password.html"
-          }
-        );
-
-        if (error) throw error;
-
-        showMessage("تم إرسال رابط الاستعادة إلى بريد المدير العام", "green");
-      } catch (error) {
-        showMessage("تعذر إرسال الرابط: " + error.message);
-      } finally {
-        forgotButton.disabled = false;
-      }
-    });
+  function showMessage(text, color) {
+    message.textContent = text;
+    message.style.color = color || "#dc3545";
   }
 
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, function (char) {
-      return {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-      }[char];
-    });
-  }
-
-  // عرض لوحة التحكم حسب الصلاحية
-  async function showDashboard(user) {
-    showMessage("جاري قراءة صلاحيات الحساب...", "#26364a");
-
-    const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("full_name, role, branch_id")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profileError) {
-      console.error("Profile Error:", profileError);
-      throw new Error(
-        "تعذر قراءة الصلاحيات: " +
-        profileError.message +
-        " (Code: " + (profileError.code || "غير معروف") + ")"
-      );
-    }
-
-    if (!profile) {
-      throw new Error(
-        "لا يوجد سجل صلاحيات في profiles لهذا الحساب. معرف الحساب: " +
-        user.id
-      );
-    }
-
-    const { data: employee, error: employeeError } = await db
-      .from("employees")
-      .select("id, employee_number, full_name, branch_name, is_active, role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (employeeError) {
-      console.error("Employee Error:", employeeError);
-      throw new Error(
-        "تعذر قراءة بيانات الموظف: " + employeeError.message
-      );
-    }
-
-    if (!employee) {
-      throw new Error("لا يوجد سجل موظف مرتبط بحساب الدخول");
-    }
-
-    if (!employee.is_active) {
-      throw new Error("حساب الموظف غير مفعل");
-    }
-
+  function showAdminPanel() {
     loginBox.innerHTML = `
-      <h1>أهلاً ${escapeHtml(profile.full_name || employee.full_name || "بك")}</h1>
-      <h3>نظام الحضور والانصراف</h3>
-      <p>الرقم الوظيفي: ${escapeHtml(employee.employee_number || "")}</p>
-      <p>الفرع: ${escapeHtml(employee.branch_name || "غير محدد")}</p>
-      <p>الصلاحية: ${escapeHtml(profile.role)}</p>
-      <p style="color:green">تم تسجيل الدخول بنجاح</p>
-      <div id="dashboardContent"></div>
-      <button type="button" id="logoutButton"
-        style="margin-top:15px;background:#a83232">
-        تسجيل الخروج
-      </button>
-    `;
+      <h1>طعميه للمطاعم</h1>
+      <h3>لوحة المدير العام</h3>
 
-    document.getElementById("logoutButton").addEventListener("click", async () => {
-      await db.auth.signOut();
-      location.reload();
-    });
+      <p>إنشاء حساب مدير فرع جديد</p>
 
-    if (profile.role === "admin") {
-      await showAdminPanel();
-    } else if (profile.role === "manager") {
-      document.getElementById("dashboardContent").innerHTML =
-        "<p>لوحة مدير الفرع قيد التجهيز.</p>";
-    } else {
-      document.getElementById("dashboardContent").innerHTML =
-        "<p>تم تسجيل دخول الموظف بنجاح.</p>";
-    }
-  }
-
-  // لوحة المدير العام لإضافة مدير فرع
-  async function showAdminPanel() {
-    const dashboard = document.getElementById("dashboardContent");
-
-    dashboard.innerHTML = `
-      <hr>
-      <h3>إضافة مدير فرع</h3>
-      <form id="createManagerForm">
+      <form id="managerForm">
         <input id="managerName" type="text"
           placeholder="اسم مدير الفرع بالكامل" required>
 
@@ -157,176 +64,215 @@ document.addEventListener("DOMContentLoaded", async function () {
           placeholder="رقم الهاتف">
 
         <input id="managerPassword" type="password"
-          placeholder="كلمة المرور (8 أحرف على الأقل)"
-          minlength="8" required>
+          placeholder="كلمة مرور المدير" required>
 
         <select id="managerBranch" required
-          style="width:100%;padding:14px;margin:10px 0;border-radius:8px">
-          <option value="">جاري تحميل الفروع...</option>
+          style="box-sizing:border-box;width:100%;padding:14px;margin:10px 0;border:1px solid #ddd;border-radius:8px;font-size:16px;">
+          <option value="">اختر الفرع</option>
+          ${branches.map(branch =>
+            `<option value="${branch.id}">${branch.name}</option>`
+          ).join("")}
         </select>
 
         <button type="submit" id="createManagerButton">
-          إنشاء مدير الفرع
+          إنشاء حساب المدير
         </button>
-
-        <p id="managerMessage"></p>
       </form>
+
+      <p id="managerMessage"></p>
+
+      <button type="button" id="logoutButton"
+        style="margin-top:12px;background:#777;">
+        تسجيل الخروج
+      </button>
     `;
 
-    const branchSelect = document.getElementById("managerBranch");
-    const message = document.getElementById("managerMessage");
-    const createForm = document.getElementById("createManagerForm");
-    const createButton = document.getElementById("createManagerButton");
+    document.getElementById("managerForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
 
-    const { data: branches, error } = await db
-      .from("branches")
-      .select("id, name")
-      .order("name");
+      const button = document.getElementById("createManagerButton");
+      const result = document.getElementById("managerMessage");
 
-    if (error || !branches || branches.length === 0) {
-      branchSelect.innerHTML =
-        '<option value="">تعذر تحميل الفروع</option>';
-      message.textContent = error
-        ? "خطأ في تحميل الفروع: " + error.message
-        : "لا توجد فروع مسجلة";
-      message.style.color = "red";
-      return;
-    }
-
-    branchSelect.innerHTML =
-      '<option value="">اختر الفرع</option>' +
-      branches.map(branch =>
-        `<option value="${escapeHtml(branch.id)}">${escapeHtml(branch.name)}</option>`
-      ).join("");
-
-    createForm.addEventListener("submit", async function (event) {
-      event.preventDefault();
-
-      const full_name =
-        document.getElementById("managerName").value.trim();
-
-      const employee_number =
-        document.getElementById("managerNumber").value.trim();
-
-      const phone =
-        document.getElementById("managerPhone").value.trim();
-
-      const password =
-        document.getElementById("managerPassword").value;
-
-      const branch_id = branchSelect.value;
+      const full_name = document.getElementById("managerName").value.trim();
+      const employee_number = document.getElementById("managerNumber").value.trim();
+      const phone = document.getElementById("managerPhone").value.trim();
+      const password = document.getElementById("managerPassword").value;
+      const branch_id = document.getElementById("managerBranch").value;
 
       if (!full_name || !employee_number || !password || !branch_id) {
-        message.textContent = "يرجى تعبئة جميع الحقول المطلوبة";
-        message.style.color = "red";
+        result.textContent = "يرجى تعبئة جميع الحقول المطلوبة";
         return;
       }
 
-      try {
-        createButton.disabled = true;
-        createButton.textContent = "جاري إنشاء الحساب...";
-        message.textContent = "يرجى الانتظار...";
-        message.style.color = "#26364a";
+      if (password.length < 6) {
+        result.textContent = "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
+        return;
+      }
 
-        const { data, error } = await db.functions.invoke(
-          "create-manager",
-          {
-            body: {
-              full_name,
-              employee_number,
-              password,
-              branch_id,
-              phone
-            }
+      button.disabled = true;
+      button.textContent = "جاري إنشاء الحساب...";
+      result.textContent = "";
+
+      try {
+        const { data, error } = await db.functions.invoke("create-manager", {
+          body: {
+            full_name,
+            employee_number,
+            password,
+            branch_id,
+            phone
           }
-        );
+        });
 
         if (error) {
-          let details = error.message;
-
-          try {
-            if (error.context) {
-              const response = await error.context.json();
-              if (response.error) details = response.error;
-            }
-          } catch (_) {}
-
-          throw new Error(details);
+          throw error;
         }
 
-        if (!data || !data.success) {
-          throw new Error(data?.error || "تعذر إنشاء مدير الفرع");
-        }
+        result.style.color = "#198754";
+        result.textContent = "تم إنشاء حساب المدير بنجاح";
 
-        message.textContent = "تم إنشاء مدير الفرع بنجاح";
-        message.style.color = "green";
-        createForm.reset();
+        document.getElementById("managerForm").reset();
 
       } catch (error) {
-        console.error("Create Manager Error:", error);
-        message.textContent = "خطأ: " + error.message;
-        message.style.color = "red";
-      } finally {
-        createButton.disabled = false;
-        createButton.textContent = "إنشاء مدير الفرع";
+        result.style.color = "#dc3545";
+        result.textContent =
+          "تعذر إنشاء الحساب: " + (error.message || "خطأ غير معروف");
       }
+
+      button.disabled = false;
+      button.textContent = "إنشاء حساب المدير";
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async function () {
+      await db.auth.signOut();
+      location.reload();
     });
   }
 
-  // تسجيل الدخول
-  form.addEventListener("submit", async function (event) {
-    event.preventDefault();
+  async function showUserPage(user) {
+    const { data: profile, error } = await db
+      .from("profiles")
+      .select("id, full_name, role, branch_id")
+      .eq("id", user.id)
+      .maybeSingle();
 
-    const number = employeeNumber.value.trim();
-    const pass = password.value;
+    if (error) {
+      showMessage(
+        "تعذر قراءة الصلاحيات: " + error.message +
+        " (Code: " + error.code + ")"
+      );
+      return;
+    }
 
-    if (!number || !pass) {
+    if (!profile) {
+      showMessage(
+        "لا يوجد سجل صلاحيات في profiles لهذا الحساب. معرف الحساب: " +
+        user.id
+      );
+      return;
+    }
+
+    if (profile.role === "admin") {
+      showAdminPanel();
+      return;
+    }
+
+    if (profile.role === "manager") {
+      loginBox.innerHTML = `
+        <h1>طعميه للمطاعم</h1>
+        <h3>لوحة مدير الفرع</h3>
+        <p>أهلاً ${profile.full_name || ""}</p>
+        <p>تم تسجيل الدخول بنجاح.</p>
+        <p>لوحة إدارة الفرع قيد التجهيز.</p>
+        <button id="logoutButton">تسجيل الخروج</button>
+      `;
+
+      document.getElementById("logoutButton").addEventListener("click", async function () {
+        await db.auth.signOut();
+        location.reload();
+      });
+
+      return;
+    }
+
+    loginBox.innerHTML = `
+      <h1>طعميه للمطاعم</h1>
+      <h3>حساب الموظف</h3>
+      <p>أهلاً ${profile.full_name || ""}</p>
+      <p>تم تسجيل الدخول بنجاح.</p>
+      <p>نظام الحضور والانصراف قيد التجهيز.</p>
+      <button id="logoutButton">تسجيل الخروج</button>
+    `;
+
+    document.getElementById("logoutButton").addEventListener("click", async function () {
+      await db.auth.signOut();
+      location.reload();
+    });
+  }
+
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const employeeNumber = numberInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!employeeNumber || !password) {
       showMessage("أدخل الرقم الوظيفي وكلمة المرور");
       return;
     }
 
+    loginButton.disabled = true;
+    loginButton.textContent = "جاري تسجيل الدخول...";
+    showMessage("");
+
+    let email;
+
+    if (employeeNumber === "1994") {
+      email = "Shatnawikhaled100@gmail.com";
+    } else {
+      email = "emp" + employeeNumber + "@tameyeh.local";
+    }
+
     try {
-      loginButton.disabled = true;
-      loginButton.textContent = "جاري تسجيل الدخول...";
-      showMessage("جاري التحقق من البيانات...", "#26364a");
-
-      const email = number === "1994"
-        ? "Shatnawikhaled100@gmail.com"
-        : `emp${number}@tameyeh.local`;
-
       const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password: pass
+        email: email,
+        password: password
       });
 
-      if (error) throw error;
+      if (error) {
+        showMessage("تعذر تسجيل الدخول: " + error.message);
+        loginButton.disabled = false;
+        loginButton.textContent = "تسجيل الدخول";
+        return;
+      }
 
-      await showDashboard(data.user);
+      await showUserPage(data.user);
 
     } catch (error) {
-      console.error("Login Error:", error);
-      await db.auth.signOut();
-      showMessage("تعذر تسجيل الدخول: " + error.message);
-      loginButton.disabled = false;
-      loginButton.textContent = "تسجيل الدخول";
+      showMessage("حدث خطأ: " + error.message);
     }
+
+    loginButton.disabled = false;
+    loginButton.textContent = "تسجيل الدخول";
   });
 
-  // استعادة الجلسة
-  const { data: sessionData, error: sessionError } =
-    await db.auth.getSession();
-
-  if (sessionError) {
-    showMessage("تعذر استعادة الجلسة: " + sessionError.message);
-    return;
+  if (forgotButton) {
+    forgotButton.addEventListener("click", function () {
+      showMessage(
+        "يرجى التواصل مع المدير العام لإعادة تعيين كلمة المرور.",
+        "#198754"
+      );
+    });
   }
 
-  if (sessionData.session) {
-    try {
-      await showDashboard(sessionData.session.user);
-    } catch (error) {
-      console.error("Session Error:", error);
-      showMessage(error.message);
+  db.auth.getSession().then(async function ({ data, error }) {
+    if (error) {
+      showMessage("تعذر استعادة الجلسة: " + error.message);
+      return;
     }
-  }
+
+    if (data.session) {
+      await showUserPage(data.session.user);
+    }
+  });
 });
