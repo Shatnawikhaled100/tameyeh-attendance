@@ -1,30 +1,36 @@
 
 document.addEventListener("DOMContentLoaded", function () {
   const status = document.getElementById("connectionStatus");
-  const inputs = document.querySelectorAll(".login input");
-  const loginButton = document.querySelector(".login button");
+  const form = document.getElementById("loginForm");
+  const employeeNumber = document.getElementById("employeeNumber");
+  const password = document.getElementById("password");
 
-  const employeeNumber = inputs[0];
-  const password = inputs[1];
+  if (!form || !employeeNumber || !password) {
+    status.textContent = "خطأ: عناصر تسجيل الدخول غير موجودة";
+    return;
+  }
 
-  loginButton.addEventListener("click", async function () {
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
     try {
       const number = employeeNumber.value.trim();
       const pass = password.value;
 
       if (!number || !pass) {
         status.textContent = "أدخل الرقم الوظيفي وكلمة المرور";
-        status.style.color = "red";
-        return;
-      }
-
-      if (number !== "1994") {
-        status.textContent = "الرقم الوظيفي غير مسجل";
-        status.style.color = "red";
         return;
       }
 
       status.textContent = "جاري تسجيل الدخول...";
+
+      if (typeof supabaseClient === "undefined") {
+        throw new Error("الاتصال بقاعدة البيانات غير جاهز");
+      }
+
+      if (number !== "1994") {
+        throw new Error("الرقم الوظيفي غير مسجل");
+      }
 
       const { data, error } =
         await supabaseClient.auth.signInWithPassword({
@@ -62,4 +68,3 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 });
-
