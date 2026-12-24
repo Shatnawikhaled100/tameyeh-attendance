@@ -47,6 +47,7 @@
       border: 0;
       border-radius: 8px;
       font-size: 17px;
+      cursor: pointer;
     }
 
     #connectionStatus {
@@ -65,21 +66,22 @@
 
     <p id="connectionStatus">جاري تجهيز النظام...</p>
 
-    <input type="text" placeholder="رقم الموظف">
-    <input type="password" placeholder="كلمة المرور">
+    <form id="loginForm">
+      <input id="employeeNumber" type="text"
+        placeholder="رقم الموظف" required>
 
-    <button type="button">تسجيل الدخول</button>
+      <input id="password" type="password"
+        placeholder="كلمة المرور" required>
+
+      <button type="submit">تسجيل الدخول</button>
+    </form>
+
+    <p id="loginMessage"></p>
 
     <p>نظام إدارة دوام الموظفين</p>
   </div>
 
   <script src="./supabase.js"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
-
-
-
-
-
-
