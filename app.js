@@ -6,15 +6,11 @@ document.addEventListener("DOMContentLoaded", function () {
   const password = document.getElementById("password");
   const loginBox = document.querySelector(".login");
   const loginButton = document.getElementById("loginButton");
+  const forgotButton = document.getElementById("forgotPassword");
 
   function showMessage(message, color = "red") {
     status.textContent = message;
     status.style.color = color;
-  }
-
-  if (!form || !employeeNumber || !password || !status || !loginBox) {
-    alert("خطأ في عناصر صفحة تسجيل الدخول");
-    return;
   }
 
   const db = window.supabaseClient;
@@ -26,53 +22,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
   showMessage("تم تجهيز الاتصال بقاعدة البيانات", "green");
 
-  // إنشاء رابط نسيت كلمة المرور
-  const forgotPassword = document.createElement("button");
-  forgotPassword.type = "button";
-  forgotPassword.textContent = "نسيت كلمة المرور؟";
-  forgotPassword.style.cssText = `
-    display:block;
-    width:100%;
-    margin-top:12px;
-    padding:12px;
-    background:#ffffff;
-    color:#198754;
-    border:1px solid #198754;
-    border-radius:8px;
-    font-size:15px;
-    cursor:pointer;
-  `;
-
-  form.appendChild(forgotPassword);
-
-  // إرسال رابط استعادة كلمة المرور
-  forgotPassword.addEventListener("click", async function () {
+  // نسيت كلمة المرور
+  forgotButton.addEventListener("click", async function () {
     try {
-      forgotPassword.disabled = true;
-      showMessage("جاري إرسال رابط استعادة كلمة المرور...", "#26364a");
+      forgotButton.disabled = true;
+      showMessage("جاري إرسال رابط الاستعادة...", "#26364a");
 
-      const result = await db.auth.resetPasswordForEmail(
+      const { error } = await db.auth.resetPasswordForEmail(
         "Shatnawikhaled100@gmail.com",
         {
-          redirectTo:
-            "https://shatnawikhaled100.github.io/tameyeh-attendance/reset-password.html"
+          redirectTo: "https://shatnawikhaled100.github.io/tameyeh-attendance/reset-password.html"
         }
       );
 
-      if (result.error) {
-        throw result.error;
-      }
+      if (error) throw error;
 
       showMessage(
-        "تم إرسال رابط استعادة كلمة المرور. افحص بريدك الإلكتروني.",
+        "تم إرسال رابط الاستعادة. افحص بريدك الإلكتروني.",
         "green"
       );
 
     } catch (error) {
-      console.error("Reset Password Error:", error);
-      showMessage("تعذر إرسال الرابط: " + error.message, "red");
+      console.error(error);
+      showMessage("تعذر إرسال الرابط: " + error.message);
     } finally {
-      forgotPassword.disabled = false;
+      forgotButton.disabled = false;
     }
   });
 
@@ -103,9 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
         password: pass
       });
 
-      if (result.error) {
-        throw result.error;
-      }
+      if (result.error) throw result.error;
 
       const user = result.data.user;
 
@@ -137,7 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     } catch (error) {
       console.error("Login Error:", error);
-      showMessage("تعذر تسجيل الدخول: " + error.message, "red");
+      showMessage("تعذر تسجيل الدخول: " + error.message);
       loginButton.disabled = false;
       loginButton.textContent = "تسجيل الدخول";
     }
