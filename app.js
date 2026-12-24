@@ -50,37 +50,60 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (char) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char];
+    });
+  }
+
   // عرض لوحة التحكم حسب الصلاحية
   async function showDashboard(user) {
+    showMessage("جاري قراءة صلاحيات الحساب...", "#26364a");
+
     const { data: profile, error: profileError } = await db
       .from("profiles")
       .select("full_name, role, branch_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError || !profile) {
-      throw new Error("تعذر قراءة صلاحيات الحساب");
+    if (profileError) {
+      console.error("Profile Error:", profileError);
+      throw new Error(
+        "تعذر قراءة الصلاحيات: " +
+        profileError.message +
+        " (Code: " + (profileError.code || "غير معروف") + ")"
+      );
     }
 
-    let employeeResult = await db
+    if (!profile) {
+      throw new Error(
+        "لا يوجد سجل صلاحيات في profiles لهذا الحساب. معرف الحساب: " +
+        user.id
+      );
+    }
+
+    const { data: employee, error: employeeError } = await db
       .from("employees")
       .select("id, employee_number, full_name, branch_name, is_active, role")
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!employeeResult.data) {
-      employeeResult = await db
-        .from("employees")
-        .select("id, employee_number, full_name, branch_name, is_active, role")
-        .eq("id", user.id)
-        .maybeSingle();
+    if (employeeError) {
+      console.error("Employee Error:", employeeError);
+      throw new Error(
+        "تعذر قراءة بيانات الموظف: " + employeeError.message
+      );
     }
 
-    if (employeeResult.error || !employeeResult.data) {
-      throw new Error("لم يتم العثور على سجل الموظف");
+    if (!employee) {
+      throw new Error("لا يوجد سجل موظف مرتبط بحساب الدخول");
     }
-
-    const employee = employeeResult.data;
 
     if (!employee.is_active) {
       throw new Error("حساب الموظف غير مفعل");
@@ -94,7 +117,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       <p>الصلاحية: ${escapeHtml(profile.role)}</p>
       <p style="color:green">تم تسجيل الدخول بنجاح</p>
       <div id="dashboardContent"></div>
-      <button type="button" id="logoutButton" style="margin-top:15px;background:#a83232">
+      <button type="button" id="logoutButton"
+        style="margin-top:15px;background:#a83232">
         تسجيل الخروج
       </button>
     `;
@@ -115,18 +139,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
   }
 
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, function (char) {
-      return {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-      }[char];
-    });
-  }
-
   // لوحة المدير العام لإضافة مدير فرع
   async function showAdminPanel() {
     const dashboard = document.getElementById("dashboardContent");
@@ -135,14 +147,28 @@ document.addEventListener("DOMContentLoaded", async function () {
       <hr>
       <h3>إضافة مدير فرع</h3>
       <form id="createManagerForm">
-        <input id="managerName" type="text" placeholder="اسم مدير الفرع بالكامل" required>
-        <input id="managerNumber" type="text" placeholder="الرقم الوظيفي" required>
-        <input id="managerPhone" type="tel" placeholder="رقم الهاتف">
-        <input id="managerPassword" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" minlength="8" required>
-        <select id="managerBranch" required style="width:100%;padding:14px;margin:10px 0;border-radius:8px">
+        <input id="managerName" type="text"
+          placeholder="اسم مدير الفرع بالكامل" required>
+
+        <input id="managerNumber" type="text"
+          placeholder="الرقم الوظيفي" required>
+
+        <input id="managerPhone" type="tel"
+          placeholder="رقم الهاتف">
+
+        <input id="managerPassword" type="password"
+          placeholder="كلمة المرور (8 أحرف على الأقل)"
+          minlength="8" required>
+
+        <select id="managerBranch" required
+          style="width:100%;padding:14px;margin:10px 0;border-radius:8px">
           <option value="">جاري تحميل الفروع...</option>
         </select>
-        <button type="submit" id="createManagerButton">إنشاء مدير الفرع</button>
+
+        <button type="submit" id="createManagerButton">
+          إنشاء مدير الفرع
+        </button>
+
         <p id="managerMessage"></p>
       </form>
     `;
@@ -158,7 +184,12 @@ document.addEventListener("DOMContentLoaded", async function () {
       .order("name");
 
     if (error || !branches || branches.length === 0) {
-      branchSelect.innerHTML = '<option value="">تعذر تحميل الفروع</option>';
+      branchSelect.innerHTML =
+        '<option value="">تعذر تحميل الفروع</option>';
+      message.textContent = error
+        ? "خطأ في تحميل الفروع: " + error.message
+        : "لا توجد فروع مسجلة";
+      message.style.color = "red";
       return;
     }
 
@@ -171,10 +202,18 @@ document.addEventListener("DOMContentLoaded", async function () {
     createForm.addEventListener("submit", async function (event) {
       event.preventDefault();
 
-      const full_name = document.getElementById("managerName").value.trim();
-      const employee_number = document.getElementById("managerNumber").value.trim();
-      const phone = document.getElementById("managerPhone").value.trim();
-      const password = document.getElementById("managerPassword").value;
+      const full_name =
+        document.getElementById("managerName").value.trim();
+
+      const employee_number =
+        document.getElementById("managerNumber").value.trim();
+
+      const phone =
+        document.getElementById("managerPhone").value.trim();
+
+      const password =
+        document.getElementById("managerPassword").value;
+
       const branch_id = branchSelect.value;
 
       if (!full_name || !employee_number || !password || !branch_id) {
@@ -189,22 +228,29 @@ document.addEventListener("DOMContentLoaded", async function () {
         message.textContent = "يرجى الانتظار...";
         message.style.color = "#26364a";
 
-        const { data, error } = await db.functions.invoke("create-manager", {
-          body: {
-            full_name,
-            employee_number,
-            password,
-            branch_id,
-            phone
+        const { data, error } = await db.functions.invoke(
+          "create-manager",
+          {
+            body: {
+              full_name,
+              employee_number,
+              password,
+              branch_id,
+              phone
+            }
           }
-        });
+        );
 
         if (error) {
           let details = error.message;
+
           try {
-            const response = await error.context.json();
-            if (response.error) details = response.error;
+            if (error.context) {
+              const response = await error.context.json();
+              if (response.error) details = response.error;
+            }
           } catch (_) {}
+
           throw new Error(details);
         }
 
@@ -266,13 +312,20 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
   });
 
-  // استعادة الجلسة إذا كان المستخدم مسجلاً سابقاً
-  const { data: sessionData } = await db.auth.getSession();
+  // استعادة الجلسة
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
+
+  if (sessionError) {
+    showMessage("تعذر استعادة الجلسة: " + sessionError.message);
+    return;
+  }
 
   if (sessionData.session) {
     try {
       await showDashboard(sessionData.session.user);
     } catch (error) {
+      console.error("Session Error:", error);
       showMessage(error.message);
     }
   }
