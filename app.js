@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
       result.textContent = "";
 
       try {
-        const { data, error } = await db.functions.invoke("Creat-maneger", {
+        const { data, error } = await db.functions.invoke("dynamic-task", {
           body: {
             full_name,
             employee_number,
