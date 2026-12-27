@@ -35,7 +35,8 @@ document.addEventListener("DOMContentLoaded", function () {
   ];
 
   if (!db) {
-    status.textContent = "تعذر الاتصال بقاعدة البيانات. تحقق من ملف supabase.js";
+    status.textContent =
+      "تعذر الاتصال بقاعدة البيانات. تحقق من ملف supabase.js";
     return;
   }
 
@@ -87,66 +88,119 @@ document.addEventListener("DOMContentLoaded", function () {
       </button>
     `;
 
-    document.getElementById("managerForm").addEventListener("submit", async function (e) {
-      e.preventDefault();
+    document.getElementById("managerForm").addEventListener(
+      "submit",
+      async function (e) {
+        e.preventDefault();
 
-      const button = document.getElementById("createManagerButton");
-      const result = document.getElementById("managerMessage");
+        const button = document.getElementById(
+          "createManagerButton"
+        );
 
-      const full_name = document.getElementById("managerName").value.trim();
-      const employee_number = document.getElementById("managerNumber").value.trim();
-      const phone = document.getElementById("managerPhone").value.trim();
-      const password = document.getElementById("managerPassword").value;
-      const branch_id = document.getElementById("managerBranch").value;
+        const result = document.getElementById(
+          "managerMessage"
+        );
 
-      if (!full_name || !employee_number || !password || !branch_id) {
-        result.textContent = "يرجى تعبئة جميع الحقول المطلوبة";
-        return;
-      }
+        const full_name = document.getElementById(
+          "managerName"
+        ).value.trim();
 
-      if (password.length < 6) {
-        result.textContent = "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
-        return;
-      }
+        const employee_number = document.getElementById(
+          "managerNumber"
+        ).value.trim();
 
-      button.disabled = true;
-      button.textContent = "جاري إنشاء الحساب...";
-      result.textContent = "";
+        const phone = document.getElementById(
+          "managerPhone"
+        ).value.trim();
 
-      try {
-        const { data, error } = await db.functions.invoke("dynamic-task", {
-          body: {
-            full_name,
-            employee_number,
-            password,
-            branch_id,
-            phone
-          }
-        });
+        const password = document.getElementById(
+          "managerPassword"
+        ).value;
 
-        if (error) {
-          throw error;
+        const branch_id = document.getElementById(
+          "managerBranch"
+        ).value;
+
+        if (
+          !full_name ||
+          !employee_number ||
+          !password ||
+          !branch_id
+        ) {
+          result.textContent =
+            "يرجى تعبئة جميع الحقول المطلوبة";
+          return;
         }
 
-        result.style.color = "#198754";
-        result.textContent = "تم إنشاء حساب المدير بنجاح";
+        if (password.length < 6) {
+          result.textContent =
+            "كلمة المرور يجب أن تكون 6 أحرف على الأقل";
+          return;
+        }
 
-        document.getElementById("managerForm").reset();
+        button.disabled = true;
+        button.textContent = "جاري إنشاء الحساب...";
+        result.textContent = "";
 
-      } catch (error) {
-        result.style.color = "#dc3545";
-        result.textContent =
-          "تعذر إنشاء الحساب: " + (error.message || "خطأ غير معروف");
+        try {
+          const { data, error } =
+            await db.functions.invoke("dynamic-task", {
+              body: {
+                full_name,
+                employee_number,
+                password,
+                branch_id,
+                phone
+              }
+            });
+
+          if (error) {
+            throw error;
+          }
+
+          result.style.color = "#198754";
+          result.textContent =
+            "تم إنشاء حساب المدير بنجاح";
+
+          document.getElementById(
+            "managerForm"
+          ).reset();
+
+        } catch (error) {
+          result.style.color = "#dc3545";
+
+          let detail =
+            error.message || "خطأ غير معروف";
+
+          if (error.context) {
+            try {
+              const responseText =
+                await error.context.clone().text();
+
+              if (responseText) {
+                detail = responseText;
+              }
+            } catch (e) {
+              // الاحتفاظ برسالة الخطأ الأصلية
+            }
+          }
+
+          result.textContent =
+            "تفاصيل الخطأ: " + detail;
+        }
+
+        button.disabled = false;
+        button.textContent = "إنشاء حساب المدير";
       }
+    );
 
-      button.disabled = false;
-      button.textContent = "إنشاء حساب المدير";
-    });
-
-    document.getElementById("logoutButton").addEventListener("click", async function () {
-      await db.auth.signOut();
-      location.reload();
-    });
+    document.getElementById("logoutButton").addEventListener(
+      "click",
+      async function () {
+        await db.auth.signOut();
+        location.reload();
+      }
+    );
   }
 
   async function showUserPage(user) {
@@ -158,7 +212,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (error) {
       showMessage(
-        "تعذر قراءة الصلاحيات: " + error.message +
+        "تعذر قراءة الصلاحيات: " +
+        error.message +
         " (Code: " + error.code + ")"
       );
       return;
@@ -187,10 +242,13 @@ document.addEventListener("DOMContentLoaded", function () {
         <button id="logoutButton">تسجيل الخروج</button>
       `;
 
-      document.getElementById("logoutButton").addEventListener("click", async function () {
-        await db.auth.signOut();
-        location.reload();
-      });
+      document.getElementById("logoutButton").addEventListener(
+        "click",
+        async function () {
+          await db.auth.signOut();
+          location.reload();
+        }
+      );
 
       return;
     }
@@ -204,10 +262,13 @@ document.addEventListener("DOMContentLoaded", function () {
       <button id="logoutButton">تسجيل الخروج</button>
     `;
 
-    document.getElementById("logoutButton").addEventListener("click", async function () {
-      await db.auth.signOut();
-      location.reload();
-    });
+    document.getElementById("logoutButton").addEventListener(
+      "click",
+      async function () {
+        await db.auth.signOut();
+        location.reload();
+      }
+    );
   }
 
   form.addEventListener("submit", async function (e) {
@@ -234,13 +295,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     try {
-      const { data, error } = await db.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+      const { data, error } =
+        await db.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
 
       if (error) {
-        showMessage("تعذر تسجيل الدخول: " + error.message);
+        showMessage(
+          "تعذر تسجيل الدخول: " + error.message
+        );
+
         loginButton.disabled = false;
         loginButton.textContent = "تسجيل الدخول";
         return;
@@ -249,7 +314,9 @@ document.addEventListener("DOMContentLoaded", function () {
       await showUserPage(data.user);
 
     } catch (error) {
-      showMessage("حدث خطأ: " + error.message);
+      showMessage(
+        "حدث خطأ: " + error.message
+      );
     }
 
     loginButton.disabled = false;
@@ -267,7 +334,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
   db.auth.getSession().then(async function ({ data, error }) {
     if (error) {
-      showMessage("تعذر استعادة الجلسة: " + error.message);
+      showMessage(
+        "تعذر استعادة الجلسة: " + error.message
+      );
       return;
     }
 
