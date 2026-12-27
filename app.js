@@ -1,7 +1,6 @@
 
 document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
-
   const status = document.getElementById("connectionStatus");
   const form = document.getElementById("loginForm");
   const numberInput = document.getElementById("employeeNumber");
@@ -61,7 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function typeName(value) {
     const v = String(value || "").toLowerCase();
 
-    if (["check_in", "checkin", "in", " دخول", "دخول", "حضور"].includes(v)) {
+    if (["check_in", "checkin", "in", "دخول", "حضور"].includes(v)) {
       return "حضور";
     }
 
@@ -226,6 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
       } catch (error) {
         adminMessage.style.color = "red";
         adminMessage.textContent = error.message || "تعذر إنشاء الحساب";
+
       } finally {
         createButton.disabled = false;
         createButton.textContent = "إنشاء حساب مدير الفرع";
@@ -241,9 +241,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!loginBox) return;
 
     const branchId = profile.branch_id;
+
     let employees = [];
     let attendanceRecords = [];
     let locations = [];
+    let shiftTemplates = [];
     let currentSection = "home";
 
     loginBox.innerHTML = `
@@ -298,6 +300,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
         employees = employeeData || [];
 
+        // تحميل جدول مواعيد الورديات للفرع
+        const { data: shiftsData, error: shiftsError } = await db
+          .from("branch_shift_templates")
+          .select("day_of_week, shift_type, start_time, end_time, ends_next_day")
+          .eq("branch_id", branchId)
+          .order("day_of_week");
+
+        if (shiftsError) throw shiftsError;
+
+        shiftTemplates = shiftsData || [];
+
         const employeeIds = employees.map(e => e.id);
 
         attendanceRecords = [];
@@ -341,19 +354,23 @@ document.addEventListener("DOMContentLoaded", function () {
               <h2>${employees.length}</h2>
               <p>إجمالي الموظفين</p>
             </div>
+
             <div style="${cardStyle()}">
               <h2>${activeCount}</h2>
               <p>الموظفون النشطون</p>
             </div>
+
             <div style="${cardStyle()}">
               <h2>${todayRecords.length}</h2>
               <p>حركات الحضور اليوم</p>
             </div>
+
             <div style="${cardStyle()}">
               <h2>${insideCount}</h2>
               <p>داخل نطاق الفرع حسب آخر تحديث</p>
             </div>
           </div>
+
           <button id="refreshData" style="${btnStyle("#198754")}">
             تحديث البيانات
           </button>
@@ -368,12 +385,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       } catch (error) {
         console.error("Manager data error:", error);
+
         stats.innerHTML = `
           <p style="color:red">
             تعذر تحميل البيانات: ${esc(error.message)}
           </p>
           <button id="retryData" style="${btnStyle()}">إعادة المحاولة</button>
         `;
+
         document.getElementById("retryData").onclick = loadData;
       }
     }
@@ -413,6 +432,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       return `
         <p>آخر ${attendanceRecords.length} حركة مسجلة:</p>
+
         ${attendanceRecords.map(r => `
           <div style="${cardStyle()}">
             <strong>${esc(employeeName(r.employee_id))}</strong>
@@ -420,6 +440,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <p>الحركة: ${esc(typeName(r.attendance_type))}</p>
             <p>الوقت: ${esc(formatDate(r.recorded_at))}</p>
             <p>دقة GPS: ${r.accuracy == null ? "غير متوفرة" : esc(r.accuracy) + " متر"}</p>
+
             ${
               r.latitude != null && r.longitude != null
                 ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.latitude + "," + r.longitude)}">فتح موقع الحركة على الخريطة</a>`
@@ -442,12 +463,15 @@ document.addEventListener("DOMContentLoaded", function () {
           <div style="${cardStyle()}">
             <strong>${esc(employee?.full_name || "موظف غير معروف")}</strong>
             <p>الرقم الوظيفي: ${esc(employee?.employee_number || "")}</p>
+
             <p style="color:${location.is_inside ? "green" : "red"}">
               الحالة: ${location.is_inside ? "داخل النطاق" : "خارج النطاق"}
             </p>
+
             <p>آخر تحديث: ${esc(formatDate(location.last_seen_at || location.updated_at))}</p>
             <p>وقت الدخول: ${esc(formatDate(location.entered_at))}</p>
             <p>وقت الخروج من النطاق: ${esc(formatDate(location.outside_since))}</p>
+
             <p>ملاحظة: الموقع يعكس آخر تحديث مسجل وليس تتبعاً حياً مستمراً.</p>
           </div>
         `;
@@ -466,6 +490,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <strong>${esc(employeeName(r.employee_id))}</strong>
           <p>${esc(typeName(r.attendance_type))}</p>
           <p>${esc(formatDate(r.recorded_at))}</p>
+
           <a href="${esc(r.selfie_url)}" target="_blank" rel="noopener">
             <img
               src="${esc(r.selfie_url)}"
@@ -498,7 +523,8 @@ document.addEventListener("DOMContentLoaded", function () {
           <h3>التقرير اليومي</h3>
           <p>التاريخ: ${today}</p>
           <p>عدد حركات الحضور والانصراف: <strong>${daily.length}</strong></p>
-          <p>عدد الموظفين الذين لديهم حركة اليوم:
+          <p>
+            عدد الموظفين الذين لديهم حركة اليوم:
             <strong>${new Set(daily.map(r => r.employee_id)).size}</strong>
           </p>
         </div>
@@ -507,29 +533,83 @@ document.addEventListener("DOMContentLoaded", function () {
           <h3>التقرير الشهري</h3>
           <p>الشهر: ${month}</p>
           <p>عدد حركات الحضور والانصراف: <strong>${monthly.length}</strong></p>
-          <p>عدد الموظفين الذين لديهم حركة هذا الشهر:
+          <p>
+            عدد الموظفين الذين لديهم حركة هذا الشهر:
             <strong>${new Set(monthly.map(r => r.employee_id)).size}</strong>
           </p>
         </div>
 
         <p style="color:#777">
           هذه إحصائيات الحركات المسجلة ضمن آخر 1500 سجل محمّل.
-          لا تمثل ساعات العمل أو التأخير الفعلي قبل إعداد جدول الشفتات.
+          لا تمثل ساعات العمل أو التأخير الفعلي.
         </p>
       `;
     }
 
+    // =====================================
+    // عرض جدول الورديات
+    // =====================================
+
     function renderShifts() {
+      const days = [
+        "الأحد",
+        "الإثنين",
+        "الثلاثاء",
+        "الأربعاء",
+        "الخميس",
+        "الجمعة",
+        "السبت"
+      ];
+
+      if (!shiftTemplates.length) {
+        return `
+          <div style="${cardStyle()}">
+            <h3>الشفتات وساعات العمل</h3>
+            <p>لا توجد مواعيد ورديات مسجلة لهذا الفرع.</p>
+          </div>
+        `;
+      }
+
       return `
         <div style="${cardStyle()}">
-          <h3>الشفتات وساعات العمل</h3>
-          <p>لم يتم إنشاء جدول الشفتات في قاعدة البيانات حتى الآن.</p>
-          <p>
-            بعد إعداد جدول الشفتات سنعرض أوقات بداية ونهاية كل شفت،
-            ساعات العمل، التأخير، الانصراف المبكر والساعات الإضافية.
-          </p>
-          <p>لن يتم احتساب هذه القيم تخميناً قبل ربط مواعيد الشفتات.</p>
+          <h3>جدول الورديات المعتمد</h3>
+          <p>الفرع: ${esc(branchName(branchId))}</p>
+
+          ${days.map((day, index) => {
+            const shifts = shiftTemplates.filter(
+              s => Number(s.day_of_week) === index
+            );
+
+            if (!shifts.length) return "";
+
+            return `
+              <div style="border-top:1px solid #ddd;padding:10px 0">
+                <h4>${day}</h4>
+
+                ${shifts.map(s => `
+                  <div style="padding:7px 0">
+                    <strong>
+                      ${s.shift_type === "morning"
+                        ? "الوردية الصباحية"
+                        : "الوردية المسائية"}
+                    </strong>
+
+                    <p>
+                      من ${esc(String(s.start_time).slice(0, 5))}
+                      إلى ${esc(String(s.end_time).slice(0, 5))}
+                      ${s.ends_next_day ? " (اليوم التالي)" : ""}
+                    </p>
+                  </div>
+                `).join("")}
+              </div>
+            `;
+          }).join("")}
         </div>
+
+        <p style="color:#777">
+          هذه مواعيد الدوام المعتمدة للفرع، وليست سجلات حضور فعلية.
+          مدير الفرع يستطيع مشاهدة المواعيد فقط.
+        </p>
       `;
     }
 
@@ -699,7 +779,10 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // =====================================
   // استعادة الجلسة السابقة
+  // =====================================
+
   async function restoreSession() {
     try {
       const { data, error } = await db.auth.getSession();
