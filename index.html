@@ -1,322 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>طعميه للمطاعم | نظام الدوام</title>
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function respond(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
-  });
-}
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers: corsHeaders });
-  }
-
-  if (req.method !== "POST") {
-    return respond({ success: false, error: "Method not allowed" }, 405);
-  }
-
-  let supabase: ReturnType<typeof createClient> | null = null;
-  let createdUserId: string | null = null;
-  let profileCreated = false;
-
-  try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-    if (!supabaseUrl || !serviceKey) {
-      return respond({
-        success: false,
-        error: "إعدادات Supabase السرية غير مكتملة."
-      }, 500);
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f5f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
     }
 
-    supabase = createClient(supabaseUrl, serviceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    });
-
-    // التحقق من جلسة المستخدم
-    const authHeader = req.headers.get("Authorization");
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return respond({
-        success: false,
-        error: "لم يتم إرسال جلسة تسجيل الدخول. سجّل الدخول مجدداً."
-      }, 401);
+    .login {
+      background: white;
+      width: 85%;
+      max-width: 380px;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px #0001;
+      text-align: center;
     }
 
-    const token = authHeader.slice("Bearer ".length).trim();
-
-    const { data: userData, error: userError } =
-      await supabase.auth.getUser(token);
-
-    if (userError || !userData.user) {
-      return respond({
-        success: false,
-        error: "جلسة تسجيل الدخول غير صالحة أو منتهية."
-      }, 401);
+    h1 {
+      color: #26364a;
     }
 
-    // التحقق من صلاحية المدير العام
-    const { data: adminProfile, error: adminError } = await supabase
-      .from("profiles")
-      .select("id, role")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-
-    console.log("ADMIN CHECK:", {
-      user_id: userData.user.id,
-      profile: adminProfile,
-      error: adminError?.message
-    });
-
-    if (adminError) {
-      return respond({
-        success: false,
-        error: "خطأ أثناء قراءة صلاحية المدير",
-        details: adminError.message
-      }, 500);
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
     }
 
-    if (
-      !adminProfile ||
-      String(adminProfile.role).trim().toLowerCase() !== "admin"
-    ) {
-      return respond({
-        success: false,
-        error: "فشل التحقق من صلاحية المدير",
-        debug: {
-          user_id: userData.user.id,
-          profile_found: !!adminProfile,
-          role_found: adminProfile?.role ?? null
-        }
-      }, 403);
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #26364a;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
     }
 
-    // قراءة البيانات
-    let body: Record<string, unknown>;
-
-    try {
-      body = await req.json();
-    } catch {
-      return respond({
-        success: false,
-        error: "بيانات الطلب غير صالحة. أعد المحاولة."
-      }, 400);
+    #connectionStatus {
+      font-size: 13px;
+      overflow-wrap: anywhere;
     }
+  </style>
 
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return respond({
-        success: false,
-        error: "صيغة البيانات المرسلة غير صحيحة."
-      }, 400);
-    }
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
 
-    const full_name = String(body.full_name ?? "").trim();
-    const employee_number = String(body.employee_number ?? "").trim();
-    const password = String(body.password ?? "");
-    const branch_id = String(body.branch_id ?? "").trim();
-    const phone = String(body.phone ?? "").trim();
+<body>
+  <div class="login">
+    <h1>طعميه للمطاعم</h1>
+    <h3>نظام الحضور والانصراف</h3>
 
-    if (!full_name || !employee_number || !password || !branch_id) {
-      return respond({
-        success: false,
-        error: "يرجى تعبئة الاسم الكامل والرقم الوظيفي وكلمة المرور والفرع."
-      }, 400);
-    }
+    <p id="connectionStatus">جاري تجهيز النظام...</p>
 
-    if (full_name.length > 150) {
-      return respond({
-        success: false,
-        error: "الاسم طويل جداً. الحد الأقصى 150 حرفاً."
-      }, 400);
-    }
+    <form id="loginForm">
+      <input
+        id="employeeNumber"
+        type="text"
+        placeholder="رقم الموظف"
+        required
+      >
 
-    if (!/^[0-9]+$/.test(employee_number)) {
-      return respond({
-        success: false,
-        error: "الرقم الوظيفي يجب أن يحتوي على أرقام فقط."
-      }, 400);
-    }
+      <input
+        id="password"
+        type="password"
+        placeholder="كلمة المرور"
+        required
+      >
 
-    if (employee_number.length > 30) {
-      return respond({
-        success: false,
-        error: "الرقم الوظيفي طويل جداً."
-      }, 400);
-    }
+      <button type="submit" id="loginButton">
+        تسجيل الدخول
+      </button>
+    </form>
 
-    if (password.length < 6) {
-      return respond({
-        success: false,
-        error: "كلمة المرور يجب ألا تقل عن 6 أحرف."
-      }, 400);
-    }
+    <p id="loginMessage"></p>
+    <p>نظام إدارة دوام الموظفين</p>
+  </div>
 
-    if (password.length > 72) {
-      return respond({
-        success: false,
-        error: "كلمة المرور طويلة جداً."
-      }, 400);
-    }
-
-    if (phone.length > 30) {
-      return respond({
-        success: false,
-        error: "رقم الهاتف طويل جداً."
-      }, 400);
-    }
-
-    // التأكد من وجود الفرع
-    const { data: branch, error: branchError } = await supabase
-      .from("branches")
-      .select("id")
-      .eq("id", branch_id)
-      .maybeSingle();
-
-    if (branchError) {
-      return respond({
-        success: false,
-        error: "تعذر التحقق من الفرع: " + branchError.message
-      }, 500);
-    }
-
-    if (!branch) {
-      return respond({
-        success: false,
-        error: "الفرع المحدد غير موجود."
-      }, 400);
-    }
-
-    // منع تكرار الرقم الوظيفي
-    const { data: existingEmployee, error: duplicateCheckError } =
-      await supabase
-        .from("employees")
-        .select("employee_number")
-        .eq("employee_number", employee_number)
-        .maybeSingle();
-
-    if (duplicateCheckError) {
-      return respond({
-        success: false,
-        error: "تعذر التحقق من الرقم الوظيفي: " + duplicateCheckError.message
-      }, 500);
-    }
-
-    if (existingEmployee) {
-      return respond({
-        success: false,
-        error: "الرقم الوظيفي " + employee_number + " مستخدم مسبقاً."
-      }, 409);
-    }
-
-    // إنشاء البريد الاصطناعي
-    const email = `emp${employee_number}@tameyeh.local`;
-
-    // إنشاء حساب الدخول
-    const { data: newUserData, error: createUserError } =
-      await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-      });
-
-    if (createUserError || !newUserData.user) {
-      return respond({
-        success: false,
-        error: "تعذر إنشاء حساب الدخول: " +
-          (createUserError?.message || "لم يُرجع Supabase بيانات المستخدم.")
-      }, 400);
-    }
-
-    createdUserId = newUserData.user.id;
-
-    // إنشاء سجل الصلاحيات
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .insert({
-        id: createdUserId,
-        full_name,
-        role: "manager",
-        branch_id,
-      });
-
-    if (profileError) {
-      await supabase.auth.admin.deleteUser(createdUserId);
-      createdUserId = null;
-
-      return respond({
-        success: false,
-        error: "تعذر إنشاء صلاحيات المدير وتم حذف الحساب. التفاصيل: " +
-          profileError.message
-      }, 400);
-    }
-
-    profileCreated = true;
-
-    // إنشاء سجل الموظف
-    const { error: employeeError } = await supabase
-      .from("employees")
-      .insert({
-        user_id: createdUserId,
-        full_name,
-        employee_number,
-        phone: phone || null,
-        branch_id,
-        role: "manager",
-        is_active: true,
-      });
-
-    if (employeeError) {
-      await supabase.from("profiles")
-        .delete()
-        .eq("id", createdUserId);
-
-      profileCreated = false;
-
-      await supabase.auth.admin.deleteUser(createdUserId);
-      createdUserId = null;
-
-      return respond({
-        success: false,
-        error: "تعذر إنشاء بيانات الموظف وتم التراجع عن إنشاء الحساب. التفاصيل: " +
-          employeeError.message,
-      }, 400);
-    }
-
-    return respond({
-      success: true,
-      message: "تم إنشاء حساب مدير الفرع بنجاح.",
-      employee_number,
-      user_id: createdUserId,
-    }, 200);
-
-  } catch (error) {
-    if (supabase && createdUserId) {
-      if (profileCreated) {
-        await supabase.from("profiles")
-          .delete()
-          .eq("id", createdUserId);
-      }
-
-      await supabase.auth.admin.deleteUser(createdUserId);
-    }
-
-    return respond({
-      success: false,
-      error: error instanceof Error
-        ? error.message
-        : "حدث خطأ غير متوقع داخل الدالة."
-    }, 500);
-  }
-});
+  <script src="./supabase.js?v=10"></script>
+  <script src="./app.js?v=10"></script>
+</body>
+</html>
