@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const branches = [
     { id: "032d1a0b-66ac-4b83-aa2e-3a3c05a7bfe8", name: "مجمع عمان" },
-    { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "دوار العيادات" },
+    { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "العيادات" },
     { id: "a368322e-42df-4c80-982f-fcd682a4bc5e", name: "إربد الأهلية" },
     { id: "c860ed54-a6ec-4128-abe8-23ecddb129f7", name: "دوار الدرة" },
     { id: "ecc6f13b-5564-46e6-8e5d-c61099ad1e08", name: "شارع الجامعة" }
@@ -31,8 +31,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;",
-      '"': "&quot;", "'": "&#039;"
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
     })[c]);
   }
 
@@ -49,8 +52,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function formatDate(value) {
     if (!value) return "غير متوفر";
+
     const date = new Date(value);
+
     if (Number.isNaN(date.getTime())) return "غير متوفر";
+
     return date.toLocaleString("ar-JO", {
       dateStyle: "short",
       timeStyle: "short"
@@ -73,30 +79,51 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function pageStyle() {
     return `
-      direction:rtl;text-align:right;font-family:Arial,sans-serif;
-      width:100%;max-width:1000px;margin:15px auto;padding:15px;
-      box-sizing:border-box;color:#222;
+      direction:rtl;
+      text-align:right;
+      font-family:Arial,sans-serif;
+      width:100%;
+      max-width:1000px;
+      margin:15px auto;
+      padding:15px;
+      box-sizing:border-box;
+      color:#222;
     `;
   }
 
   function btnStyle(color = "#1769aa") {
     return `
-      background:${color};color:white;border:0;border-radius:7px;
-      padding:10px 14px;margin:4px;cursor:pointer;font-size:14px;
+      background:${color};
+      color:white;
+      border:0;
+      border-radius:7px;
+      padding:10px 14px;
+      margin:4px;
+      cursor:pointer;
+      font-size:14px;
     `;
   }
 
   function inputStyle() {
     return `
-      width:100%;box-sizing:border-box;padding:11px;margin:7px 0 13px;
-      border:1px solid #ccc;border-radius:7px;font-size:15px;
+      width:100%;
+      box-sizing:border-box;
+      padding:11px;
+      margin:7px 0 13px;
+      border:1px solid #ccc;
+      border-radius:7px;
+      font-size:15px;
     `;
   }
 
   function cardStyle() {
     return `
-      background:white;border:1px solid #ddd;border-radius:9px;
-      padding:13px;margin:9px 0;overflow-wrap:anywhere;
+      background:white;
+      border:1px solid #ddd;
+      border-radius:9px;
+      padding:13px;
+      margin:9px 0;
+      overflow-wrap:anywhere;
     `;
   }
 
@@ -120,86 +147,195 @@ document.addEventListener("DOMContentLoaded", function () {
 
     loginBox.innerHTML = `
       <div style="${pageStyle()}">
+
         <h2>لوحة المدير العام</h2>
+
         <p>نظام الحضور والانصراف - شركة طعمية للمطاعم</p>
+
+        <hr>
+
+        <h3>إضافة موظف جديد</h3>
+
+        <form id="createEmployeeForm">
+
+          <label>اسم الموظف</label>
+          <input id="employeeName"
+            required
+            style="${inputStyle()}"
+            placeholder="الاسم الكامل">
+
+          <label>الرقم الوظيفي</label>
+          <input id="newEmployeeNumber"
+            required
+            style="${inputStyle()}"
+            placeholder="الرقم الوظيفي">
+
+          <label>رقم الهاتف</label>
+          <input id="employeePhone"
+            style="${inputStyle()}"
+            placeholder="رقم الهاتف">
+
+          <label>كلمة المرور</label>
+          <input id="employeePassword"
+            type="password"
+            minlength="6"
+            required
+            style="${inputStyle()}"
+            placeholder="كلمة المرور">
+
+          <label>الفرع</label>
+
+          <select id="employeeBranch"
+            required
+            style="${inputStyle()}">
+
+            <option value="">اختر الفرع</option>
+
+            ${branches.map(b =>
+              `<option value="${b.id}">${esc(b.name)}</option>`
+            ).join("")}
+
+          </select>
+
+          <button id="createEmployeeButton"
+            type="submit"
+            style="${btnStyle("#198754")}">
+
+            إضافة الموظف
+
+          </button>
+
+        </form>
+
+        <p id="employeeMessage"></p>
+
         <hr>
 
         <h3>إنشاء حساب مدير فرع</h3>
 
         <form id="createManagerForm">
+
           <label>اسم مدير الفرع</label>
-          <input id="managerName" required style="${inputStyle()}"
+          <input id="managerName"
+            required
+            style="${inputStyle()}"
             placeholder="الاسم الكامل">
 
           <label>الرقم الوظيفي</label>
-          <input id="managerNumber" required style="${inputStyle()}"
+          <input id="managerNumber"
+            required
+            style="${inputStyle()}"
             placeholder="الرقم الوظيفي">
 
           <label>رقم الهاتف</label>
-          <input id="managerPhone" style="${inputStyle()}"
+          <input id="managerPhone"
+            style="${inputStyle()}"
             placeholder="رقم الهاتف">
 
           <label>كلمة المرور</label>
-          <input id="managerPassword" type="password" minlength="6"
-            required style="${inputStyle()}" placeholder="كلمة المرور">
+          <input id="managerPassword"
+            type="password"
+            minlength="6"
+            required
+            style="${inputStyle()}"
+            placeholder="كلمة المرور">
 
           <label>الفرع</label>
-          <select id="managerBranch" required style="${inputStyle()}">
+
+          <select id="managerBranch"
+            required
+            style="${inputStyle()}">
+
             <option value="">اختر الفرع</option>
+
             ${branches.map(b =>
               `<option value="${b.id}">${esc(b.name)}</option>`
             ).join("")}
+
           </select>
 
-          <button id="createManagerButton" type="submit"
-            style="${btnStyle("#198754")}">
+          <button id="createManagerButton"
+            type="submit"
+            style="${btnStyle("#1769aa")}">
+
             إنشاء حساب مدير الفرع
+
           </button>
+
         </form>
 
         <p id="adminMessage"></p>
 
-        <button id="logoutButton" style="${btnStyle("#dc3545")}">
+        <hr>
+
+        <button id="logoutButton"
+          style="${btnStyle("#dc3545")}">
+
           تسجيل الخروج
+
         </button>
+
       </div>
     `;
 
     document.getElementById("logoutButton").onclick = logout;
 
-    const createForm = document.getElementById("createManagerForm");
-    const createButton = document.getElementById("createManagerButton");
-    const adminMessage = document.getElementById("adminMessage");
+    // =====================================
+    // إنشاء موظف جديد
+    // =====================================
 
-    createForm.addEventListener("submit", async event => {
+    const employeeForm =
+      document.getElementById("createEmployeeForm");
+
+    const employeeButton =
+      document.getElementById("createEmployeeButton");
+
+    const employeeMessage =
+      document.getElementById("employeeMessage");
+
+    employeeForm.addEventListener("submit", async event => {
       event.preventDefault();
 
-      const full_name = document.getElementById("managerName").value.trim();
-      const employee_number = document.getElementById("managerNumber").value.trim();
-      const phone = document.getElementById("managerPhone").value.trim();
-      const password = document.getElementById("managerPassword").value;
-      const branch_id = document.getElementById("managerBranch").value;
+      const full_name =
+        document.getElementById("employeeName").value.trim();
+
+      const employee_number =
+        document.getElementById("newEmployeeNumber").value.trim();
+
+      const phone =
+        document.getElementById("employeePhone").value.trim();
+
+      const password =
+        document.getElementById("employeePassword").value;
+
+      const branch_id =
+        document.getElementById("employeeBranch").value;
 
       if (!full_name || !employee_number || !password || !branch_id) {
-        adminMessage.textContent = "يرجى تعبئة الحقول المطلوبة";
-        adminMessage.style.color = "red";
+        employeeMessage.textContent =
+          "يرجى تعبئة الحقول المطلوبة";
+
+        employeeMessage.style.color = "red";
         return;
       }
 
-      createButton.disabled = true;
-      createButton.textContent = "جارٍ الإنشاء...";
-      adminMessage.textContent = "";
+      employeeButton.disabled = true;
+      employeeButton.textContent = "جارٍ إنشاء الموظف...";
+      employeeMessage.textContent = "";
 
       try {
-        const { data, error } = await db.functions.invoke("dynamic-task", {
-          body: {
-            full_name,
-            employee_number,
-            password,
-            branch_id,
-            phone
+        const { data, error } = await db.functions.invoke(
+          "Creat-emplyee",
+          {
+            body: {
+              full_name,
+              employee_number,
+              password,
+              branch_id,
+              phone
+            }
           }
-        });
+        );
 
         if (error) {
           let detail = error.message || "حدث خطأ";
@@ -214,17 +350,119 @@ document.addEventListener("DOMContentLoaded", function () {
           throw new Error(detail);
         }
 
-        if (data?.error) throw new Error(data.error);
+        if (data?.error) {
+          throw new Error(data.error);
+        }
+
+        employeeMessage.style.color = "green";
+
+        employeeMessage.textContent =
+          `تم إنشاء الموظف بنجاح. الرقم الوظيفي: ${employee_number}`;
+
+        employeeForm.reset();
+
+      } catch (error) {
+        console.error("Create employee error:", error);
+
+        employeeMessage.style.color = "red";
+
+        employeeMessage.textContent =
+          error.message || "تعذر إنشاء الموظف";
+
+      } finally {
+        employeeButton.disabled = false;
+        employeeButton.textContent = "إضافة الموظف";
+      }
+    });
+
+    // =====================================
+    // إنشاء مدير فرع
+    // =====================================
+
+    const createForm =
+      document.getElementById("createManagerForm");
+
+    const createButton =
+      document.getElementById("createManagerButton");
+
+    const adminMessage =
+      document.getElementById("adminMessage");
+
+    createForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const full_name =
+        document.getElementById("managerName").value.trim();
+
+      const employee_number =
+        document.getElementById("managerNumber").value.trim();
+
+      const phone =
+        document.getElementById("managerPhone").value.trim();
+
+      const password =
+        document.getElementById("managerPassword").value;
+
+      const branch_id =
+        document.getElementById("managerBranch").value;
+
+      if (!full_name || !employee_number || !password || !branch_id) {
+        adminMessage.textContent =
+          "يرجى تعبئة الحقول المطلوبة";
+
+        adminMessage.style.color = "red";
+        return;
+      }
+
+      createButton.disabled = true;
+      createButton.textContent = "جارٍ الإنشاء...";
+      adminMessage.textContent = "";
+
+      try {
+        const { data, error } = await db.functions.invoke(
+          "create-manager",
+          {
+            body: {
+              full_name,
+              employee_number,
+              password,
+              branch_id,
+              phone
+            }
+          }
+        );
+
+        if (error) {
+          let detail = error.message || "حدث خطأ";
+
+          if (error.context?.json) {
+            try {
+              const body = await error.context.json();
+              detail = body.error || body.message || detail;
+            } catch (_) {}
+          }
+
+          throw new Error(detail);
+        }
+
+        if (data?.error) {
+          throw new Error(data.error);
+        }
 
         adminMessage.style.color = "green";
+
         adminMessage.textContent =
           `تم إنشاء حساب مدير الفرع بنجاح. الرقم الوظيفي: ${employee_number}`;
 
         createForm.reset();
 
       } catch (error) {
+        console.error("Create manager error:", error);
+
         adminMessage.style.color = "red";
-        adminMessage.textContent = error.message || "تعذر إنشاء الحساب";
+
+        adminMessage.textContent =
+          error.message || "تعذر إنشاء حساب مدير الفرع";
 
       } finally {
         createButton.disabled = false;
@@ -250,29 +488,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
     loginBox.innerHTML = `
       <div style="${pageStyle()}">
+
         <h2>لوحة إدارة الفرع</h2>
+
         <h3>${esc(branchName(branchId))}</h3>
+
         <p>مدير الفرع: ${esc(profile.full_name)}</p>
 
-        <button id="logoutButton" style="${btnStyle("#dc3545")}">
+        <button id="logoutButton"
+          style="${btnStyle("#dc3545")}">
+
           تسجيل الخروج
+
         </button>
 
         <hr>
 
-        <div id="dashboardStats">جارٍ تحميل البيانات...</div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin:15px 0">
-          <button class="navBtn" data-section="home" style="${btnStyle()}">الرئيسية</button>
-          <button class="navBtn" data-section="employees" style="${btnStyle()}">الموظفون</button>
-          <button class="navBtn" data-section="attendance" style="${btnStyle()}">الحضور والانصراف</button>
-          <button class="navBtn" data-section="locations" style="${btnStyle()}">مواقع الموظفين</button>
-          <button class="navBtn" data-section="photos" style="${btnStyle()}">صور الإثبات</button>
-          <button class="navBtn" data-section="reports" style="${btnStyle()}">التقارير</button>
-          <button class="navBtn" data-section="shifts" style="${btnStyle()}">الشفتات والساعات</button>
+        <div id="dashboardStats">
+          جارٍ تحميل البيانات...
         </div>
 
-        <div id="managerContent">جارٍ التحميل...</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin:15px 0">
+
+          <button class="navBtn" data-section="home"
+            style="${btnStyle()}">الرئيسية</button>
+
+          <button class="navBtn" data-section="employees"
+            style="${btnStyle()}">الموظفون</button>
+
+          <button class="navBtn" data-section="attendance"
+            style="${btnStyle()}">الحضور والانصراف</button>
+
+          <button class="navBtn" data-section="locations"
+            style="${btnStyle()}">مواقع الموظفين</button>
+
+          <button class="navBtn" data-section="photos"
+            style="${btnStyle()}">صور الإثبات</button>
+
+          <button class="navBtn" data-section="reports"
+            style="${btnStyle()}">التقارير</button>
+
+          <button class="navBtn" data-section="shifts"
+            style="${btnStyle()}">الشفتات والساعات</button>
+
+        </div>
+
+        <div id="managerContent">
+          جارٍ التحميل...
+        </div>
+
       </div>
     `;
 
@@ -287,25 +551,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function loadData() {
       const stats = document.getElementById("dashboardStats");
+
       stats.textContent = "جارٍ تحميل بيانات الفرع...";
 
       try {
-        const { data: employeeData, error: employeeError } = await db
-          .from("employees")
-          .select("id, full_name, employee_number, phone, role, is_active")
-          .eq("branch_id", branchId)
-          .order("employee_number", { ascending: true });
+        const { data: employeeData, error: employeeError } =
+          await db
+            .from("employees")
+            .select("id, full_name, employee_number, phone, role, is_active")
+            .eq("branch_id", branchId)
+            .order("employee_number", { ascending: true });
 
         if (employeeError) throw employeeError;
 
         employees = employeeData || [];
 
-        // تحميل جدول مواعيد الورديات للفرع
-        const { data: shiftsData, error: shiftsError } = await db
-          .from("branch_shift_templates")
-          .select("day_of_week, shift_type, start_time, end_time, ends_next_day")
-          .eq("branch_id", branchId)
-          .order("day_of_week");
+        const { data: shiftsData, error: shiftsError } =
+          await db
+            .from("branch_shift_templates")
+            .select("day_of_week, shift_type, start_time, end_time, ends_next_day")
+            .eq("branch_id", branchId)
+            .order("day_of_week");
 
         if (shiftsError) throw shiftsError;
 
@@ -317,19 +583,22 @@ document.addEventListener("DOMContentLoaded", function () {
         locations = [];
 
         if (employeeIds.length > 0) {
-          const [attendanceResult, locationResult] = await Promise.all([
-            db.from("attendance_records")
-              .select("id, employee_id, attendance_type, recorded_at, latitude, longitude, accuracy, selfie_url")
-              .in("employee_id", employeeIds)
-              .order("recorded_at", { ascending: false })
-              .limit(1500),
+          const [attendanceResult, locationResult] =
+            await Promise.all([
 
-            db.from("employee_location_status")
-              .select("id, employee_id, branch_id, is_inside, entered_at, outside_since, last_seen_at, updated_at")
-              .eq("branch_id", branchId)
-              .in("employee_id", employeeIds)
-              .order("updated_at", { ascending: false })
-          ]);
+              db.from("attendance_records")
+                .select("id, employee_id, attendance_type, recorded_at, latitude, longitude, accuracy, selfie_url")
+                .in("employee_id", employeeIds)
+                .order("recorded_at", { ascending: false })
+                .limit(1500),
+
+              db.from("employee_location_status")
+                .select("id, employee_id, branch_id, is_inside, entered_at, outside_since, last_seen_at, updated_at")
+                .eq("branch_id", branchId)
+                .in("employee_id", employeeIds)
+                .order("updated_at", { ascending: false })
+
+            ]);
 
           if (attendanceResult.error) throw attendanceResult.error;
           if (locationResult.error) throw locationResult.error;
@@ -345,11 +614,18 @@ document.addEventListener("DOMContentLoaded", function () {
           localDate(new Date(record.recorded_at)) === today
         );
 
-        const activeCount = employees.filter(e => e.is_active).length;
-        const insideCount = locations.filter(l => l.is_inside).length;
+        const activeCount =
+          employees.filter(e => e.is_active).length;
+
+        const insideCount =
+          locations.filter(l => l.is_inside).length;
 
         stats.innerHTML = `
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <div style="
+            display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:8px">
+
             <div style="${cardStyle()}">
               <h2>${employees.length}</h2>
               <p>إجمالي الموظفين</p>
@@ -369,17 +645,22 @@ document.addEventListener("DOMContentLoaded", function () {
               <h2>${insideCount}</h2>
               <p>داخل نطاق الفرع حسب آخر تحديث</p>
             </div>
+
           </div>
 
-          <button id="refreshData" style="${btnStyle("#198754")}">
+          <button id="refreshData"
+            style="${btnStyle("#198754")}">
+
             تحديث البيانات
+
           </button>
         `;
 
-        document.getElementById("refreshData").onclick = async () => {
-          await loadData();
-          renderSection();
-        };
+        document.getElementById("refreshData").onclick =
+          async () => {
+            await loadData();
+            renderSection();
+          };
 
         renderSection();
 
@@ -390,7 +671,13 @@ document.addEventListener("DOMContentLoaded", function () {
           <p style="color:red">
             تعذر تحميل البيانات: ${esc(error.message)}
           </p>
-          <button id="retryData" style="${btnStyle()}">إعادة المحاولة</button>
+
+          <button id="retryData"
+            style="${btnStyle()}">
+
+            إعادة المحاولة
+
+          </button>
         `;
 
         document.getElementById("retryData").onclick = loadData;
@@ -414,13 +701,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
       return employees.map(e => `
         <div style="${cardStyle()}">
+
           <h3>${esc(e.full_name)}</h3>
+
           <p>الرقم الوظيفي: ${esc(e.employee_number)}</p>
+
           <p>الهاتف: ${esc(e.phone || "غير مسجل")}</p>
-          <p>الصفة: ${e.role === "manager" ? "مدير فرع" : "موظف"}</p>
+
+          <p>
+            الصفة:
+            ${e.role === "manager" ? "مدير فرع" : "موظف"}
+          </p>
+
           <p style="color:${e.is_active ? "green" : "red"}">
             الحالة: ${e.is_active ? "نشط" : "غير نشط"}
           </p>
+
         </div>
       `).join("");
     }
@@ -435,17 +731,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
         ${attendanceRecords.map(r => `
           <div style="${cardStyle()}">
+
             <strong>${esc(employeeName(r.employee_id))}</strong>
-            <p>الرقم الوظيفي: ${esc(employeeNumber(r.employee_id))}</p>
+
+            <p>
+              الرقم الوظيفي:
+              ${esc(employeeNumber(r.employee_id))}
+            </p>
+
             <p>الحركة: ${esc(typeName(r.attendance_type))}</p>
+
             <p>الوقت: ${esc(formatDate(r.recorded_at))}</p>
-            <p>دقة GPS: ${r.accuracy == null ? "غير متوفرة" : esc(r.accuracy) + " متر"}</p>
+
+            <p>
+              دقة GPS:
+              ${r.accuracy == null
+                ? "غير متوفرة"
+                : esc(r.accuracy) + " متر"}
+            </p>
 
             ${
               r.latitude != null && r.longitude != null
-                ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(r.latitude + "," + r.longitude)}">فتح موقع الحركة على الخريطة</a>`
+                ? `<a target="_blank" rel="noopener"
+                    href="https://www.google.com/maps?q=${encodeURIComponent(r.latitude + "," + r.longitude)}">
+                    فتح موقع الحركة على الخريطة
+                  </a>`
                 : "<p>لا توجد إحداثيات للموقع</p>"
             }
+
           </div>
         `).join("")}
       `;
@@ -457,29 +770,53 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       return locations.map(location => {
-        const employee = employees.find(e => e.id === location.employee_id);
+        const employee =
+          employees.find(e => e.id === location.employee_id);
 
         return `
           <div style="${cardStyle()}">
-            <strong>${esc(employee?.full_name || "موظف غير معروف")}</strong>
-            <p>الرقم الوظيفي: ${esc(employee?.employee_number || "")}</p>
 
-            <p style="color:${location.is_inside ? "green" : "red"}">
-              الحالة: ${location.is_inside ? "داخل النطاق" : "خارج النطاق"}
+            <strong>
+              ${esc(employee?.full_name || "موظف غير معروف")}
+            </strong>
+
+            <p>
+              الرقم الوظيفي:
+              ${esc(employee?.employee_number || "")}
             </p>
 
-            <p>آخر تحديث: ${esc(formatDate(location.last_seen_at || location.updated_at))}</p>
-            <p>وقت الدخول: ${esc(formatDate(location.entered_at))}</p>
-            <p>وقت الخروج من النطاق: ${esc(formatDate(location.outside_since))}</p>
+            <p style="color:${location.is_inside ? "green" : "red"}">
+              الحالة:
+              ${location.is_inside ? "داخل النطاق" : "خارج النطاق"}
+            </p>
 
-            <p>ملاحظة: الموقع يعكس آخر تحديث مسجل وليس تتبعاً حياً مستمراً.</p>
+            <p>
+              آخر تحديث:
+              ${esc(formatDate(location.last_seen_at || location.updated_at))}
+            </p>
+
+            <p>
+              وقت الدخول:
+              ${esc(formatDate(location.entered_at))}
+            </p>
+
+            <p>
+              وقت الخروج من النطاق:
+              ${esc(formatDate(location.outside_since))}
+            </p>
+
+            <p>
+              ملاحظة: الموقع يعكس آخر تحديث مسجل وليس تتبعاً حياً مستمراً.
+            </p>
+
           </div>
         `;
       }).join("");
     }
 
     function renderPhotos() {
-      const recordsWithPhotos = attendanceRecords.filter(r => r.selfie_url);
+      const recordsWithPhotos =
+        attendanceRecords.filter(r => r.selfie_url);
 
       if (!recordsWithPhotos.length) {
         return "<p>لا توجد صور إثبات حضور ضمن السجلات المحملة.</p>";
@@ -487,19 +824,32 @@ document.addEventListener("DOMContentLoaded", function () {
 
       return recordsWithPhotos.map(r => `
         <div style="${cardStyle()}">
+
           <strong>${esc(employeeName(r.employee_id))}</strong>
+
           <p>${esc(typeName(r.attendance_type))}</p>
+
           <p>${esc(formatDate(r.recorded_at))}</p>
 
-          <a href="${esc(r.selfie_url)}" target="_blank" rel="noopener">
+          <a href="${esc(r.selfie_url)}"
+            target="_blank"
+            rel="noopener">
+
             <img
               src="${esc(r.selfie_url)}"
               alt="صورة إثبات الحضور"
               loading="lazy"
-              style="display:block;max-width:100%;max-height:300px;border-radius:8px;margin:10px 0"
-            >
+              style="
+                display:block;
+                max-width:100%;
+                max-height:300px;
+                border-radius:8px;
+                margin:10px 0">
+
             فتح الصورة
+
           </a>
+
         </div>
       `).join("");
     }
@@ -520,23 +870,39 @@ document.addEventListener("DOMContentLoaded", function () {
 
       return `
         <div style="${cardStyle()}">
+
           <h3>التقرير اليومي</h3>
+
           <p>التاريخ: ${today}</p>
-          <p>عدد حركات الحضور والانصراف: <strong>${daily.length}</strong></p>
+
+          <p>
+            عدد حركات الحضور والانصراف:
+            <strong>${daily.length}</strong>
+          </p>
+
           <p>
             عدد الموظفين الذين لديهم حركة اليوم:
             <strong>${new Set(daily.map(r => r.employee_id)).size}</strong>
           </p>
+
         </div>
 
         <div style="${cardStyle()}">
+
           <h3>التقرير الشهري</h3>
+
           <p>الشهر: ${month}</p>
-          <p>عدد حركات الحضور والانصراف: <strong>${monthly.length}</strong></p>
+
+          <p>
+            عدد حركات الحضور والانصراف:
+            <strong>${monthly.length}</strong>
+          </p>
+
           <p>
             عدد الموظفين الذين لديهم حركة هذا الشهر:
             <strong>${new Set(monthly.map(r => r.employee_id)).size}</strong>
           </p>
+
         </div>
 
         <p style="color:#777">
@@ -564,15 +930,20 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!shiftTemplates.length) {
         return `
           <div style="${cardStyle()}">
+
             <h3>الشفتات وساعات العمل</h3>
+
             <p>لا توجد مواعيد ورديات مسجلة لهذا الفرع.</p>
+
           </div>
         `;
       }
 
       return `
         <div style="${cardStyle()}">
+
           <h3>جدول الورديات المعتمد</h3>
+
           <p>الفرع: ${esc(branchName(branchId))}</p>
 
           ${days.map((day, index) => {
@@ -584,10 +955,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             return `
               <div style="border-top:1px solid #ddd;padding:10px 0">
+
                 <h4>${day}</h4>
 
                 ${shifts.map(s => `
                   <div style="padding:7px 0">
+
                     <strong>
                       ${s.shift_type === "morning"
                         ? "الوردية الصباحية"
@@ -599,11 +972,14 @@ document.addEventListener("DOMContentLoaded", function () {
                       إلى ${esc(String(s.end_time).slice(0, 5))}
                       ${s.ends_next_day ? " (اليوم التالي)" : ""}
                     </p>
+
                   </div>
                 `).join("")}
+
               </div>
             `;
           }).join("")}
+
         </div>
 
         <p style="color:#777">
@@ -615,35 +991,44 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function renderSection() {
       const content = document.getElementById("managerContent");
+
       if (!content) return;
 
       switch (currentSection) {
         case "home":
           content.innerHTML = `
             <h3>الرئيسية</h3>
-            <p>مرحباً بك في لوحة متابعة ${esc(branchName(branchId))}.</p>
+            <p>
+              مرحباً بك في لوحة متابعة
+              ${esc(branchName(branchId))}.
+            </p>
             <p>يمكنك اختيار القسم المطلوب من القائمة أعلاه.</p>
           `;
           break;
 
         case "employees":
-          content.innerHTML = `<h3>موظفو الفرع</h3>${renderEmployees()}`;
+          content.innerHTML =
+            `<h3>موظفو الفرع</h3>${renderEmployees()}`;
           break;
 
         case "attendance":
-          content.innerHTML = `<h3>الحضور والانصراف</h3>${renderAttendance()}`;
+          content.innerHTML =
+            `<h3>الحضور والانصراف</h3>${renderAttendance()}`;
           break;
 
         case "locations":
-          content.innerHTML = `<h3>مواقع الموظفين</h3>${renderLocations()}`;
+          content.innerHTML =
+            `<h3>مواقع الموظفين</h3>${renderLocations()}`;
           break;
 
         case "photos":
-          content.innerHTML = `<h3>صور إثبات الحضور</h3>${renderPhotos()}`;
+          content.innerHTML =
+            `<h3>صور إثبات الحضور</h3>${renderPhotos()}`;
           break;
 
         case "reports":
-          content.innerHTML = `<h3>التقارير اليومية والشهرية</h3>${renderReports()}`;
+          content.innerHTML =
+            `<h3>التقارير اليومية والشهرية</h3>${renderReports()}`;
           break;
 
         case "shifts":
@@ -676,7 +1061,10 @@ document.addEventListener("DOMContentLoaded", function () {
         .maybeSingle();
 
       if (error) throw error;
-      if (!profile) throw new Error("لم يتم العثور على بيانات المستخدم");
+
+      if (!profile) {
+        throw new Error("لم يتم العثور على بيانات المستخدم");
+      }
 
       if (profile.role === "admin") {
         showAdminPanel();
@@ -694,11 +1082,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
       loginBox.innerHTML = `
         <div style="${pageStyle()}">
+
           <h2>مرحباً ${esc(profile.full_name || "بك")}</h2>
+
           <p>صفحة الموظف قيد التجهيز.</p>
-          <button id="logoutButton" style="${btnStyle("#dc3545")}">
+
+          <button id="logoutButton"
+            style="${btnStyle("#dc3545")}">
+
             تسجيل الخروج
+
           </button>
+
         </div>
       `;
 
@@ -709,11 +1104,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
       loginBox.innerHTML = `
         <div style="${pageStyle()}">
+
           <h3 style="color:red">تعذر فتح الحساب</h3>
+
           <p>${esc(error.message)}</p>
-          <button id="logoutButton" style="${btnStyle("#dc3545")}">
+
+          <button id="logoutButton"
+            style="${btnStyle("#dc3545")}">
+
             تسجيل الخروج
+
           </button>
+
         </div>
       `;
 
@@ -752,7 +1154,10 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (error) throw error;
-        if (!data.user) throw new Error("تعذر التحقق من الحساب");
+
+        if (!data.user) {
+          throw new Error("تعذر التحقق من الحساب");
+        }
 
         await showUserPage(data.user);
 
@@ -775,7 +1180,10 @@ document.addEventListener("DOMContentLoaded", function () {
   if (forgotPassword) {
     forgotPassword.addEventListener("click", event => {
       event.preventDefault();
-      showMessage("يرجى التواصل مع المدير العام لإعادة تعيين كلمة المرور");
+
+      showMessage(
+        "يرجى التواصل مع المدير العام لإعادة تعيين كلمة المرور"
+      );
     });
   }
 
@@ -786,11 +1194,13 @@ document.addEventListener("DOMContentLoaded", function () {
   async function restoreSession() {
     try {
       const { data, error } = await db.auth.getSession();
+
       if (error) throw error;
 
       if (data.session?.user) {
         await showUserPage(data.session.user);
       }
+
     } catch (error) {
       console.error("Session restore error:", error);
     }
