@@ -213,9 +213,25 @@ document.addEventListener("DOMContentLoaded", function () {
         <h3>إدارة الموظفين</h3>
         <p>عرض موظفي جميع فروع الشركة</p>
 
+        <label>البحث عن موظف</label>
         <input id="adminEmployeeSearch" type="search"
           style="${inputStyle()}"
           placeholder="ابحث بالاسم أو الرقم الوظيفي أو الهاتف">
+
+        <label>تصفية حسب الفرع</label>
+        <select id="adminEmployeeBranchFilter" style="${inputStyle()}">
+          <option value="all">جميع الفروع</option>
+          ${branches.map(b => `
+            <option value="${b.id}">${esc(b.name)}</option>
+          `).join("")}
+        </select>
+
+        <label>تصفية حسب حالة الحساب</label>
+        <select id="adminEmployeeStatusFilter" style="${inputStyle()}">
+          <option value="all">جميع الحالات</option>
+          <option value="active">نشط</option>
+          <option value="inactive">غير نشط</option>
+        </select>
 
         <button id="refreshAdminEmployees" style="${btnStyle("#198754")}">
           تحديث قائمة الموظفين
@@ -244,23 +260,46 @@ document.addEventListener("DOMContentLoaded", function () {
     const employeeSearch = document.getElementById("adminEmployeeSearch");
     const employeeCount = document.getElementById("adminEmployeeCount");
 
-    // عرض الموظفين والبحث والتصفية
+    const employeeBranchFilter =
+      document.getElementById("adminEmployeeBranchFilter");
 
-    function renderAdminEmployees(searchText = "") {
-      const search = searchText.trim().toLowerCase();
+    const employeeStatusFilter =
+      document.getElementById("adminEmployeeStatusFilter");
+
+    // =====================================
+    // عرض الموظفين والبحث والتصفية
+    // =====================================
+
+    function renderAdminEmployees() {
+      const search = employeeSearch.value.trim().toLowerCase();
+
+      const selectedBranch = employeeBranchFilter.value;
+      const selectedStatus = employeeStatusFilter.value;
 
       const filtered = allAdminEmployees.filter(employee => {
         const name = String(employee.full_name || "").toLowerCase();
         const number = String(employee.employee_number || "").toLowerCase();
         const phone = String(employee.phone || "").toLowerCase();
 
-        return name.includes(search) ||
+        const matchesSearch =
+          name.includes(search) ||
           number.includes(search) ||
           phone.includes(search);
+
+        const matchesBranch =
+          selectedBranch === "all" ||
+          employee.branch_id === selectedBranch;
+
+        const matchesStatus =
+          selectedStatus === "all" ||
+          (selectedStatus === "active" && employee.is_active === true) ||
+          (selectedStatus === "inactive" && employee.is_active === false);
+
+        return matchesSearch && matchesBranch && matchesStatus;
       });
 
       employeeCount.textContent =
-        `إجمالي الموظفين: ${allAdminEmployees.length} | نتائج البحث: ${filtered.length}`;
+        `إجمالي الموظفين: ${allAdminEmployees.length} | نتائج التصفية: ${filtered.length}`;
 
       if (!filtered.length) {
         employeeList.innerHTML = "<p>لا توجد نتائج مطابقة.</p>";
@@ -310,7 +349,9 @@ document.addEventListener("DOMContentLoaded", function () {
       `).join("");
     }
 
+    // =====================================
     // تحميل الموظفين
+    // =====================================
 
     async function loadAdminEmployees() {
       employeeList.innerHTML = "<p>جارٍ تحميل الموظفين...</p>";
@@ -325,7 +366,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (error) throw error;
 
         allAdminEmployees = data || [];
-        renderAdminEmployees(employeeSearch.value);
+        renderAdminEmployees();
 
       } catch (error) {
         console.error("Admin employees error:", error);
@@ -338,10 +379,22 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
+    // البحث أثناء الكتابة
     employeeSearch.addEventListener("input", () => {
-      renderAdminEmployees(employeeSearch.value);
+      renderAdminEmployees();
     });
 
+    // التصفية عند اختيار الفرع
+    employeeBranchFilter.addEventListener("change", () => {
+      renderAdminEmployees();
+    });
+
+    // التصفية عند اختيار حالة الحساب
+    employeeStatusFilter.addEventListener("change", () => {
+      renderAdminEmployees();
+    });
+
+    // تحديث القائمة
     document.getElementById("refreshAdminEmployees").onclick =
       loadAdminEmployees;
 
@@ -445,7 +498,7 @@ document.addEventListener("DOMContentLoaded", function () {
         alert("تعذر تنفيذ العملية: " + detail);
 
         button.disabled = false;
-        renderAdminEmployees(employeeSearch.value);
+        renderAdminEmployees();
       }
     });
 
