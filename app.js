@@ -149,7 +149,6 @@ document.addEventListener("DOMContentLoaded", function () {
       <div style="${pageStyle()}">
 
         <h2>لوحة المدير العام</h2>
-
         <p>نظام الحضور والانصراف - شركة طعمية للمطاعم</p>
 
         <hr>
@@ -200,9 +199,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <button id="createEmployeeButton"
             type="submit"
             style="${btnStyle("#198754")}">
-
             إضافة الموظف
-
           </button>
 
         </form>
@@ -257,9 +254,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <button id="createManagerButton"
             type="submit"
             style="${btnStyle("#1769aa")}">
-
             إنشاء حساب مدير الفرع
-
           </button>
 
         </form>
@@ -268,17 +263,144 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <hr>
 
+        <h3>إدارة الموظفين</h3>
+        <p>عرض موظفي جميع فروع الشركة</p>
+
+        <input
+          id="adminEmployeeSearch"
+          type="search"
+          style="${inputStyle()}"
+          placeholder="ابحث بالاسم أو الرقم الوظيفي أو الهاتف">
+
+        <button id="refreshAdminEmployees"
+          style="${btnStyle("#198754")}">
+          تحديث قائمة الموظفين
+        </button>
+
+        <p id="adminEmployeeCount"></p>
+
+        <div id="adminEmployeeList">
+          جارٍ تحميل الموظفين...
+        </div>
+
+        <hr>
+
         <button id="logoutButton"
           style="${btnStyle("#dc3545")}">
-
           تسجيل الخروج
-
         </button>
 
       </div>
     `;
 
     document.getElementById("logoutButton").onclick = logout;
+
+    // =====================================
+    // إدارة الموظفين: العرض والبحث
+    // =====================================
+
+    let allAdminEmployees = [];
+
+    const employeeList =
+      document.getElementById("adminEmployeeList");
+
+    const employeeSearch =
+      document.getElementById("adminEmployeeSearch");
+
+    const employeeCount =
+      document.getElementById("adminEmployeeCount");
+
+    function renderAdminEmployees(searchText = "") {
+      const search = searchText.trim().toLowerCase();
+
+      const filtered = allAdminEmployees.filter(employee => {
+        const name = String(employee.full_name || "").toLowerCase();
+        const number = String(employee.employee_number || "").toLowerCase();
+        const phone = String(employee.phone || "").toLowerCase();
+
+        return name.includes(search) ||
+          number.includes(search) ||
+          phone.includes(search);
+      });
+
+      employeeCount.textContent =
+        `إجمالي الموظفين: ${allAdminEmployees.length} | نتائج البحث: ${filtered.length}`;
+
+      if (!filtered.length) {
+        employeeList.innerHTML =
+          "<p>لا توجد نتائج مطابقة.</p>";
+        return;
+      }
+
+      employeeList.innerHTML = filtered.map(employee => `
+        <div style="${cardStyle()}">
+
+          <h3>${esc(employee.full_name || "بدون اسم")}</h3>
+
+          <p>
+            الرقم الوظيفي:
+            <strong>${esc(employee.employee_number || "غير متوفر")}</strong>
+          </p>
+
+          <p>
+            الهاتف:
+            ${esc(employee.phone || "غير مسجل")}
+          </p>
+
+          <p>
+            الفرع:
+            ${esc(branchName(employee.branch_id))}
+          </p>
+
+          <p>
+            الصفة:
+            ${employee.role === "manager" ? "مدير فرع" : "موظف"}
+          </p>
+
+          <p style="color:${employee.is_active ? "green" : "red"}">
+            الحالة:
+            ${employee.is_active ? "نشط" : "غير نشط"}
+          </p>
+
+        </div>
+      `).join("");
+    }
+
+    async function loadAdminEmployees() {
+      employeeList.innerHTML =
+        "<p>جارٍ تحميل الموظفين...</p>";
+
+      employeeCount.textContent = "";
+
+      try {
+        const { data, error } = await db
+          .from("employees")
+          .select("id, full_name, employee_number, phone, role, is_active, branch_id")
+          .order("employee_number", { ascending: true });
+
+        if (error) throw error;
+
+        allAdminEmployees = data || [];
+
+        renderAdminEmployees(employeeSearch.value);
+
+      } catch (error) {
+        console.error("Admin employees error:", error);
+
+        employeeList.innerHTML = `
+          <p style="color:red">
+            تعذر تحميل الموظفين: ${esc(error.message)}
+          </p>
+        `;
+      }
+    }
+
+    employeeSearch.addEventListener("input", () => {
+      renderAdminEmployees(employeeSearch.value);
+    });
+
+    document.getElementById("refreshAdminEmployees").onclick =
+      loadAdminEmployees;
 
     // =====================================
     // إنشاء موظف جديد
@@ -360,6 +482,8 @@ document.addEventListener("DOMContentLoaded", function () {
           `تم إنشاء الموظف بنجاح. الرقم الوظيفي: ${employee_number}`;
 
         employeeForm.reset();
+
+        await loadAdminEmployees();
 
       } catch (error) {
         console.error("Create employee error:", error);
@@ -456,6 +580,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         createForm.reset();
 
+        await loadAdminEmployees();
+
       } catch (error) {
         console.error("Create manager error:", error);
 
@@ -469,6 +595,9 @@ document.addEventListener("DOMContentLoaded", function () {
         createButton.textContent = "إنشاء حساب مدير الفرع";
       }
     });
+
+    // تحميل القائمة عند فتح لوحة المدير العام
+    loadAdminEmployees();
   }
 
   // =====================================
@@ -497,9 +626,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <button id="logoutButton"
           style="${btnStyle("#dc3545")}">
-
           تسجيل الخروج
-
         </button>
 
         <hr>
@@ -650,9 +777,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           <button id="refreshData"
             style="${btnStyle("#198754")}">
-
             تحديث البيانات
-
           </button>
         `;
 
@@ -672,11 +797,8 @@ document.addEventListener("DOMContentLoaded", function () {
             تعذر تحميل البيانات: ${esc(error.message)}
           </p>
 
-          <button id="retryData"
-            style="${btnStyle()}">
-
+          <button id="retryData" style="${btnStyle()}">
             إعادة المحاولة
-
           </button>
         `;
 
@@ -930,11 +1052,8 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!shiftTemplates.length) {
         return `
           <div style="${cardStyle()}">
-
             <h3>الشفتات وساعات العمل</h3>
-
             <p>لا توجد مواعيد ورديات مسجلة لهذا الفرع.</p>
-
           </div>
         `;
       }
@@ -1089,9 +1208,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           <button id="logoutButton"
             style="${btnStyle("#dc3545")}">
-
             تسجيل الخروج
-
           </button>
 
         </div>
@@ -1111,9 +1228,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
           <button id="logoutButton"
             style="${btnStyle("#dc3545")}">
-
             تسجيل الخروج
-
           </button>
 
         </div>
