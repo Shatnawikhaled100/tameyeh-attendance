@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
   const status = document.getElementById("connectionStatus");
@@ -11,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const loginBox = document.querySelector(".login");
 
   // إعدادات GPS
-  const GPS_CLIENT_ENABLED = true;
+  const GPS_CLIENT_ENABLED = false;
   const GPS_ENABLED_BRANCH_IDS = [
     "a368322e-42df-4c80-982f-fcd682a4bc5e"
   ];
@@ -285,7 +284,6 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     );
   }
-
     if (!loginBox) return;
 
     loginBox.innerHTML = `
@@ -597,7 +595,6 @@ document.addEventListener("DOMContentLoaded", function () {
         alert("لم يتم العثور على الموظف");
         return;
       }
-
       const oldModal = document.getElementById("editEmployeeModal");
       if (oldModal) oldModal.remove();
 
@@ -1202,8 +1199,6 @@ document.addEventListener("DOMContentLoaded", function () {
         </p>
       `;
     }
-
-
     function renderShifts() {
       const days = [
         "الأحد", "الإثنين", "الثلاثاء", "الأربعاء",
@@ -1382,7 +1377,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const gpsStatus = document.getElementById("employeeGpsStatus");
 
-      startEmployeeGps(gpsStatus);
+      // تمرير فرع الموظف حتى يتم التحقق من الفرع المسموح له
+      startEmployeeGps(gpsStatus, employee.branch_id);
 
     } catch (error) {
       console.error("Employee page error:", error);
@@ -1422,6 +1418,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .select("id, full_name, role, branch_id")
         .eq("id", user.id)
         .maybeSingle();
+
       if (error) throw error;
       if (!profile) throw new Error("لم يتم العثور على بيانات المستخدم");
 
@@ -1457,7 +1454,6 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("logoutButton").onclick = logout;
     }
   }
-
   // =====================================
   // تسجيل الدخول
   // =====================================
