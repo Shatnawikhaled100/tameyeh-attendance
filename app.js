@@ -390,7 +390,50 @@ document.addEventListener("DOMContentLoaded", function () {
       } catch (error) {
         console.error("Manage employee error:", error);
 
-        alert("تعذر تنفيذ العملية: " + error.message);
+        let detail = error.message || "خطأ غير معروف";
+
+        try {
+          const context = error.context;
+
+          if (context) {
+            const response = typeof context.clone === "function"
+              ? context.clone()
+              : context;
+
+            if (typeof response.json === "function") {
+              const responseBody = await response.json();
+
+              detail =
+                responseBody.error ||
+                responseBody.message ||
+                responseBody.msg ||
+                responseBody.details ||
+                detail;
+
+            } else if (typeof response.text === "function") {
+              const responseText = await response.text();
+
+              if (responseText) {
+                try {
+                  const parsed = JSON.parse(responseText);
+
+                  detail =
+                    parsed.error ||
+                    parsed.message ||
+                    parsed.msg ||
+                    parsed.details ||
+                    responseText;
+                } catch (_) {
+                  detail = responseText;
+                }
+              }
+            }
+          }
+        } catch (readError) {
+          console.error("Could not read error details:", readError);
+        }
+
+        alert("تعذر تنفيذ العملية: " + detail);
 
         button.disabled = false;
         renderAdminEmployees(employeeSearch.value);
