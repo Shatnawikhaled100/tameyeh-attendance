@@ -1343,16 +1343,20 @@ document.addEventListener("DOMContentLoaded", function () {
     `;
 
     try {
+      // البحث أولاً عن user_id ثم عن id.
+      // هذا يدعم السجلات المرتبطة بأي من الطريقتين.
       const { data: employee, error } = await db
         .from("employees")
         .select("id, user_id, full_name, employee_number, phone, branch_id, is_active")
-        .eq("user_id", user.id)
+        .or(`user_id.eq.${user.id},id.eq.${user.id}`)
         .maybeSingle();
 
       if (error) throw error;
 
       if (!employee) {
-        throw new Error("لا يوجد سجل موظف مرتبط بهذا الحساب");
+        throw new Error(
+          "لم يتم العثور على سجل موظف مرتبط بمعرّف هذا الحساب. يلزم مراجعة ربط الحساب بسجل الموظف."
+        );
       }
 
       if (employee.is_active !== true) {
