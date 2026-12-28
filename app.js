@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const branches = [
     { id: "032d1a0b-66ac-4b83-aa2e-3a3c05a7bfe8", name: "مجمع عمان" },
-    { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "العيادات" },
+    { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "دوار العيادات" },
     { id: "a368322e-42df-4c80-982f-fcd682a4bc5e", name: "إربد الأهلية" },
     { id: "c860ed54-a6ec-4128-abe8-23ecddb129f7", name: "دوار الدرة" },
     { id: "ecc6f13b-5564-46e6-8e5d-c61099ad1e08", name: "شارع الجامعة" }
@@ -291,6 +291,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
           <button
             type="button"
+            data-edit-employee="${esc(employee.id)}"
+            style="${btnStyle("#0d6efd")}">
+            تعديل البيانات
+          </button>
+
+          <button
+            type="button"
             data-employee-action="${employee.is_active ? "deactivate" : "activate"}"
             data-employee-id="${esc(employee.id)}"
             style="${btnStyle(employee.is_active ? "#dc3545" : "#198754")}">
@@ -338,7 +345,9 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("refreshAdminEmployees").onclick =
       loadAdminEmployees;
 
+    // =====================================
     // تعطيل وتفعيل حساب الموظف
+    // =====================================
 
     employeeList.addEventListener("click", async event => {
       const button = event.target.closest("[data-employee-action]");
@@ -440,7 +449,232 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
+    // =====================================
+    // تعديل بيانات الموظف - المدير العام فقط
+    // =====================================
+
+    employeeList.addEventListener("click", async event => {
+      const button = event.target.closest("[data-edit-employee]");
+
+      if (!button) return;
+
+      const employeeId = button.dataset.editEmployee;
+
+      const employee = allAdminEmployees.find(
+        e => e.id === employeeId
+      );
+
+      if (!employee) {
+        alert("لم يتم العثور على الموظف");
+        return;
+      }
+
+      const oldModal = document.getElementById("editEmployeeModal");
+      if (oldModal) oldModal.remove();
+
+      const modal = document.createElement("div");
+      modal.id = "editEmployeeModal";
+
+      modal.style.cssText = `
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,.65);
+        z-index:99999;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:12px;
+        overflow:auto;
+      `;
+
+      modal.innerHTML = `
+        <div style="
+          background:white;
+          width:100%;
+          max-width:500px;
+          max-height:90vh;
+          overflow:auto;
+          padding:20px;
+          border-radius:12px;
+          direction:rtl;
+          text-align:right;
+          box-sizing:border-box;
+        ">
+
+          <h3>تعديل بيانات الموظف</h3>
+
+          <form id="editEmployeeForm">
+
+            <label>الاسم الكامل</label>
+            <input
+              id="editFullName"
+              required
+              value="${esc(employee.full_name)}"
+              style="${inputStyle()}">
+
+            <label>الرقم الوظيفي</label>
+            <input
+              id="editEmployeeNumber"
+              required
+              inputmode="numeric"
+              value="${esc(employee.employee_number)}"
+              style="${inputStyle()}">
+
+            <label>رقم الهاتف</label>
+            <input
+              id="editPhone"
+              value="${esc(employee.phone || "")}"
+              style="${inputStyle()}">
+
+            <label>الفرع</label>
+            <select
+              id="editBranch"
+              required
+              style="${inputStyle()}">
+
+              ${branches.map(b => `
+                <option
+                  value="${b.id}"
+                  ${b.id === employee.branch_id ? "selected" : ""}>
+                  ${esc(b.name)}
+                </option>
+              `).join("")}
+
+            </select>
+
+            <p>
+              الصفة الحالية:
+              <strong>
+                ${employee.role === "manager" ? "مدير فرع" : "موظف"}
+              </strong>
+            </p>
+
+            <p style="color:#777;font-size:13px">
+              لن يتم تغيير صلاحيات الحساب أو حالة التفعيل.
+            </p>
+
+            <p id="editEmployeeMessage"></p>
+
+            <button
+              id="saveEmployeeChanges"
+              type="submit"
+              style="${btnStyle("#198754")}">
+              حفظ التعديلات
+            </button>
+
+            <button
+              id="cancelEmployeeEdit"
+              type="button"
+              style="${btnStyle("#6c757d")}">
+              إلغاء
+            </button>
+
+          </form>
+        </div>
+      `;
+
+      loginBox.appendChild(modal);
+
+      document.getElementById("cancelEmployeeEdit").onclick = () => {
+        modal.remove();
+      };
+
+      document.getElementById("editEmployeeForm")
+        .addEventListener("submit", async event => {
+
+          event.preventDefault();
+
+          const full_name =
+            document.getElementById("editFullName").value.trim();
+
+          const employee_number =
+            document.getElementById("editEmployeeNumber").value.trim();
+
+          const phone =
+            document.getElementById("editPhone").value.trim();
+
+          const branch_id =
+            document.getElementById("editBranch").value;
+
+          const editMessage =
+            document.getElementById("editEmployeeMessage");
+
+          const saveButton =
+            document.getElementById("saveEmployeeChanges");
+
+          if (!full_name || !employee_number || !branch_id) {
+            editMessage.style.color = "red";
+            editMessage.textContent = "يرجى تعبئة الحقول المطلوبة";
+            return;
+          }
+
+          if (!/^\d+$/.test(employee_number)) {
+            editMessage.style.color = "red";
+            editMessage.textContent = "الرقم الوظيفي يجب أن يحتوي على أرقام فقط";
+            return;
+          }
+
+          saveButton.disabled = true;
+          saveButton.textContent = "جارٍ حفظ التعديلات...";
+          editMessage.textContent = "";
+
+          try {
+            const { data, error } = await db.functions.invoke(
+              "update-employee",
+              {
+                body: {
+                  employee_id: employee.id,
+                  full_name,
+                  employee_number,
+                  phone,
+                  branch_id
+                }
+              }
+            );
+
+            if (error) {
+              let detail = error.message || "حدث خطأ أثناء التعديل";
+
+              if (error.context?.json) {
+                try {
+                  const body = await error.context.json();
+
+                  detail =
+                    body.error ||
+                    body.message ||
+                    detail;
+                } catch (_) {}
+              }
+
+              throw new Error(detail);
+            }
+
+            if (!data?.success) {
+              throw new Error(data?.error || "تعذر حفظ التعديلات");
+            }
+
+            alert("تم تعديل بيانات الموظف بنجاح");
+
+            modal.remove();
+
+            await loadAdminEmployees();
+
+          } catch (error) {
+            console.error("Update employee error:", error);
+
+            editMessage.style.color = "red";
+            editMessage.textContent =
+              error.message || "حدث خطأ أثناء حفظ التعديلات";
+
+            saveButton.disabled = false;
+            saveButton.textContent = "حفظ التعديلات";
+          }
+        });
+    });
+
+    // =====================================
     // إنشاء موظف جديد
+    // =====================================
 
     const employeeForm = document.getElementById("createEmployeeForm");
     const employeeButton = document.getElementById("createEmployeeButton");
@@ -512,7 +746,9 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
+    // =====================================
     // إنشاء مدير فرع
+    // =====================================
 
     const createForm = document.getElementById("createManagerForm");
     const createButton = document.getElementById("createManagerButton");
