@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // يبقى false حتى ننتهي من مراجعة واختبار النظام.
   // لا تغيّره الآن.
-  const GPS_CLIENT_ENABLED = false;
+  const GPS_CLIENT_ENABLED = true;
 
   const GPS_SEND_INTERVAL = 30000;
   let employeeWatchId = null;
