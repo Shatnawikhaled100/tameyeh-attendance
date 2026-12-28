@@ -10,6 +10,19 @@ document.addEventListener("DOMContentLoaded", function () {
   const forgotPassword = document.getElementById("forgotPassword");
   const loginBox = document.querySelector(".login");
 
+  // =====================================
+  // إعدادات GPS
+  // =====================================
+
+  // يبقى false حتى ننتهي من مراجعة واختبار النظام.
+  // لا تغيّره الآن.
+  const GPS_CLIENT_ENABLED = false;
+
+  const GPS_SEND_INTERVAL = 30000;
+  let employeeWatchId = null;
+  let lastGpsSentAt = 0;
+  let gpsRequestInProgress = false;
+
   const branches = [
     { id: "032d1a0b-66ac-4b83-aa2e-3a3c05a7bfe8", name: "مجمع عمان" },
     { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "دوار العيادات" },
@@ -126,9 +139,157 @@ document.addEventListener("DOMContentLoaded", function () {
     message.style.color = color;
   }
 
+  function stopEmployeeGps() {
+    if (employeeWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(employeeWatchId);
+    }
+
+    employeeWatchId = null;
+    lastGpsSentAt = 0;
+    gpsRequestInProgress = false;
+  }
+
   async function logout() {
+    stopEmployeeGps();
     await db.auth.signOut();
     location.reload();
+  }
+
+  // =====================================
+  // إرسال موقع الموظف إلى Edge Function
+  // =====================================
+
+  async function sendEmployeeLocation(position, gpsStatus) {
+    if (!GPS_CLIENT_ENABLED) return;
+
+    if (gpsRequestInProgress) return;
+
+    const now = Date.now();
+
+    if (now - lastGpsSentAt < GPS_SEND_INTERVAL) return;
+
+    gpsRequestInProgress = true;
+    lastGpsSentAt = now;
+
+    try {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
+
+      const { data, error } = await db.functions.invoke(
+        "gps-attendance",
+        {
+          body: {
+            latitude,
+            longitude,
+            accuracy
+          }
+        }
+      );
+
+      if (error) {
+        let detail = error.message || "تعذر إرسال الموقع";
+
+        if (error.context?.clone) {
+          try {
+            const response = await error.context.clone().json();
+            detail = response.error || response.message || detail;
+          } catch (_) {}
+        }
+
+        throw new Error(detail);
+      }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      if (gpsStatus) {
+        if (data?.enabled === false || data?.gps_enabled === false) {
+          gpsStatus.textContent = "متابعة الموقع غير مفعلة لهذا الفرع";
+          gpsStatus.style.color = "#b7791f";
+        } else if (data?.action === "check_in") {
+          gpsStatus.textContent = "تم تسجيل الحضور تلقائياً";
+          gpsStatus.style.color = "green";
+        } else if (data?.action === "check_out") {
+          gpsStatus.textContent = "تم تسجيل الانصراف تلقائياً";
+          gpsStatus.style.color = "green";
+        } else if (data?.inside) {
+          gpsStatus.textContent = "أنت داخل نطاق الفرع - جارٍ احتساب مدة التواجد";
+          gpsStatus.style.color = "green";
+        } else if (data?.outside) {
+          gpsStatus.textContent = "أنت خارج نطاق الفرع - جارٍ احتساب مدة المغادرة";
+          gpsStatus.style.color = "#b7791f";
+        } else if (data?.uncertain) {
+          gpsStatus.textContent = "دقة الموقع غير كافية لتحديد النطاق";
+          gpsStatus.style.color = "#b7791f";
+        } else {
+          gpsStatus.textContent = "تم تحديث الموقع";
+          gpsStatus.style.color = "#1769aa";
+        }
+      }
+
+    } catch (error) {
+      console.error("Employee GPS error:", error);
+
+      if (gpsStatus) {
+        gpsStatus.textContent =
+          "تعذر تحديث الموقع: " + (error.message || "خطأ غير معروف");
+        gpsStatus.style.color = "red";
+      }
+
+    } finally {
+      gpsRequestInProgress = false;
+    }
+  }
+
+  // =====================================
+  // بدء متابعة موقع الموظف
+  // =====================================
+
+  function startEmployeeGps(gpsStatus) {
+    stopEmployeeGps();
+
+    if (!GPS_CLIENT_ENABLED) {
+      gpsStatus.textContent =
+        "متابعة GPS متوقفة مؤقتاً حتى اكتمال الاختبار";
+      gpsStatus.style.color = "#b7791f";
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      gpsStatus.textContent = "هذا الجهاز لا يدعم تحديد الموقع";
+      gpsStatus.style.color = "red";
+      return;
+    }
+
+    gpsStatus.textContent = "بانتظار إذن الموقع من الجهاز...";
+    gpsStatus.style.color = "#1769aa";
+
+    employeeWatchId = navigator.geolocation.watchPosition(
+      position => {
+        sendEmployeeLocation(position, gpsStatus);
+      },
+      error => {
+        let errorMessage = "تعذر تحديد الموقع";
+
+        if (error.code === 1) {
+          errorMessage = "يرجى السماح للموقع بالوصول إلى GPS من إعدادات الهاتف";
+        } else if (error.code === 2) {
+          errorMessage = "موقع الجهاز غير متاح حالياً";
+        } else if (error.code === 3) {
+          errorMessage = "انتهت مهلة تحديد الموقع";
+        }
+
+        gpsStatus.textContent = errorMessage;
+        gpsStatus.style.color = "red";
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 20000
+      }
+    );
   }
 
   // =====================================
@@ -136,6 +297,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // =====================================
 
   function showAdminPanel() {
+    stopEmployeeGps();
+
     if (!loginBox) return;
 
     loginBox.innerHTML = `
@@ -266,13 +429,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const employeeStatusFilter =
       document.getElementById("adminEmployeeStatusFilter");
 
-    // =====================================
-    // عرض الموظفين والبحث والتصفية
-    // =====================================
-
     function renderAdminEmployees() {
       const search = employeeSearch.value.trim().toLowerCase();
-
       const selectedBranch = employeeBranchFilter.value;
       const selectedStatus = employeeStatusFilter.value;
 
@@ -317,7 +475,6 @@ document.addEventListener("DOMContentLoaded", function () {
           </p>
 
           <p>الهاتف: ${esc(employee.phone || "غير مسجل")}</p>
-
           <p>الفرع: ${esc(branchName(employee.branch_id))}</p>
 
           <p>الصفة:
@@ -340,18 +497,12 @@ document.addEventListener("DOMContentLoaded", function () {
             data-employee-action="${employee.is_active ? "deactivate" : "activate"}"
             data-employee-id="${esc(employee.id)}"
             style="${btnStyle(employee.is_active ? "#dc3545" : "#198754")}">
-
             ${employee.is_active ? "تعطيل الحساب" : "إعادة تفعيل الحساب"}
-
           </button>
 
         </div>
       `).join("");
     }
-
-    // =====================================
-    // تحميل الموظفين
-    // =====================================
 
     async function loadAdminEmployees() {
       employeeList.innerHTML = "<p>جارٍ تحميل الموظفين...</p>";
@@ -379,28 +530,17 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    employeeSearch.addEventListener("input", () => {
-      renderAdminEmployees();
-    });
-
-    employeeBranchFilter.addEventListener("change", () => {
-      renderAdminEmployees();
-    });
-
-    employeeStatusFilter.addEventListener("change", () => {
-      renderAdminEmployees();
-    });
+    employeeSearch.addEventListener("input", renderAdminEmployees);
+    employeeBranchFilter.addEventListener("change", renderAdminEmployees);
+    employeeStatusFilter.addEventListener("change", renderAdminEmployees);
 
     document.getElementById("refreshAdminEmployees").onclick =
       loadAdminEmployees;
 
-    // =====================================
-    // تعطيل وتفعيل حساب الموظف - تم الإصلاح
-    // =====================================
+    // تعطيل وتفعيل حساب الموظف
 
     employeeList.addEventListener("click", async event => {
       const button = event.target.closest("[data-employee-action]");
-
       if (!button) return;
 
       const action = button.dataset.employeeAction;
@@ -415,14 +555,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      // إرسال Boolean حقيقي إلى Supabase
       const isActive = action === "activate";
-
       const operation = isActive ? "إعادة تفعيل" : "تعطيل";
 
-      if (!confirm(
-        `هل أنت متأكد من ${operation} حساب ${employee.full_name}؟`
-      )) {
+      if (!confirm(`هل أنت متأكد من ${operation} حساب ${employee.full_name}؟`)) {
         return;
       }
 
@@ -446,13 +582,11 @@ document.addEventListener("DOMContentLoaded", function () {
           if (error.context?.clone) {
             try {
               const response = await error.context.clone().json();
-
               detail =
                 response.error ||
                 response.message ||
                 response.details ||
                 detail;
-
             } catch (_) {}
           }
 
@@ -460,42 +594,31 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         if (!data || !data.success) {
-          throw new Error(
-            data?.error || "فشلت عملية تغيير حالة الموظف"
-          );
+          throw new Error(data?.error || "فشلت عملية تغيير حالة الموظف");
         }
 
         alert(data.message);
-
         await loadAdminEmployees();
 
       } catch (error) {
         console.error("Manage employee error:", error);
 
-        alert(
-          "تعذر تنفيذ العملية: " +
-          (error.message || "خطأ غير معروف")
-        );
+        alert("تعذر تنفيذ العملية: " + (error.message || "خطأ غير معروف"));
 
         button.disabled = false;
         renderAdminEmployees();
       }
     });
 
-    // =====================================
-    // تعديل بيانات الموظف - المدير العام فقط
-    // =====================================
+    // تعديل بيانات الموظف
 
     employeeList.addEventListener("click", async event => {
       const button = event.target.closest("[data-edit-employee]");
-
       if (!button) return;
 
       const employeeId = button.dataset.editEmployee;
 
-      const employee = allAdminEmployees.find(
-        e => e.id === employeeId
-      );
+      const employee = allAdminEmployees.find(e => e.id === employeeId);
 
       if (!employee) {
         alert("لم يتم العثور على الموظف");
@@ -539,40 +662,28 @@ document.addEventListener("DOMContentLoaded", function () {
           <form id="editEmployeeForm">
 
             <label>الاسم الكامل</label>
-            <input
-              id="editFullName"
-              required
+            <input id="editFullName" required
               value="${esc(employee.full_name)}"
               style="${inputStyle()}">
 
             <label>الرقم الوظيفي</label>
-            <input
-              id="editEmployeeNumber"
-              required
-              inputmode="numeric"
+            <input id="editEmployeeNumber" required inputmode="numeric"
               value="${esc(employee.employee_number)}"
               style="${inputStyle()}">
 
             <label>رقم الهاتف</label>
-            <input
-              id="editPhone"
+            <input id="editPhone"
               value="${esc(employee.phone || "")}"
               style="${inputStyle()}">
 
             <label>الفرع</label>
-            <select
-              id="editBranch"
-              required
-              style="${inputStyle()}">
-
+            <select id="editBranch" required style="${inputStyle()}">
               ${branches.map(b => `
-                <option
-                  value="${b.id}"
+                <option value="${b.id}"
                   ${b.id === employee.branch_id ? "selected" : ""}>
                   ${esc(b.name)}
                 </option>
               `).join("")}
-
             </select>
 
             <p>
@@ -588,16 +699,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             <p id="editEmployeeMessage"></p>
 
-            <button
-              id="saveEmployeeChanges"
-              type="submit"
+            <button id="saveEmployeeChanges" type="submit"
               style="${btnStyle("#198754")}">
               حفظ التعديلات
             </button>
 
-            <button
-              id="cancelEmployeeEdit"
-              type="button"
+            <button id="cancelEmployeeEdit" type="button"
               style="${btnStyle("#6c757d")}">
               إلغاء
             </button>
@@ -614,7 +721,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       document.getElementById("editEmployeeForm")
         .addEventListener("submit", async event => {
-
           event.preventDefault();
 
           const full_name =
@@ -668,15 +774,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (error) {
               let detail = error.message || "حدث خطأ أثناء التعديل";
 
-              if (error.context?.json) {
+              if (error.context?.clone) {
                 try {
-                  const body = await error.context.json();
-
-                  detail =
-                    body.error ||
-                    body.message ||
-                    detail;
-
+                  const body = await error.context.clone().json();
+                  detail = body.error || body.message || detail;
                 } catch (_) {}
               }
 
@@ -688,9 +789,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             alert("تم تعديل بيانات الموظف بنجاح");
-
             modal.remove();
-
             await loadAdminEmployees();
 
           } catch (error) {
@@ -706,9 +805,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // =====================================
     // إنشاء موظف جديد
-    // =====================================
 
     const employeeForm = document.getElementById("createEmployeeForm");
     const employeeButton = document.getElementById("createEmployeeButton");
@@ -750,9 +847,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (error) {
           let detail = error.message || "حدث خطأ";
 
-          if (error.context?.json) {
+          if (error.context?.clone) {
             try {
-              const body = await error.context.json();
+              const body = await error.context.clone().json();
               detail = body.error || body.message || detail;
             } catch (_) {}
           }
@@ -780,9 +877,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
-    // =====================================
     // إنشاء مدير فرع
-    // =====================================
 
     const createForm = document.getElementById("createManagerForm");
     const createButton = document.getElementById("createManagerButton");
@@ -824,9 +919,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (error) {
           let detail = error.message || "حدث خطأ";
 
-          if (error.context?.json) {
+          if (error.context?.clone) {
             try {
-              const body = await error.context.json();
+              const body = await error.context.clone().json();
               detail = body.error || body.message || detail;
             } catch (_) {}
           }
@@ -846,7 +941,8 @@ document.addEventListener("DOMContentLoaded", function () {
       } catch (error) {
         console.error("Create manager error:", error);
         adminMessage.style.color = "red";
-        adminMessage.textContent = error.message || "تعذر إنشاء حساب مدير الفرع";
+        adminMessage.textContent =
+          error.message || "تعذر إنشاء حساب مدير الفرع";
 
       } finally {
         createButton.disabled = false;
@@ -862,6 +958,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // =====================================
 
   async function showManagerPanel(profile) {
+    stopEmployeeGps();
+
     if (!loginBox) return;
 
     const branchId = profile.branch_id;
@@ -1229,11 +1327,110 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // =====================================
+  // صفحة الموظف
+  // =====================================
+
+  async function showEmployeePage(user, profile) {
+    stopEmployeeGps();
+
+    if (!loginBox) return;
+
+    loginBox.innerHTML = `
+      <div style="${pageStyle()}">
+        <h2>صفحة الموظف</h2>
+        <p>جارٍ تحميل بيانات الموظف...</p>
+      </div>
+    `;
+
+    try {
+      const { data: employee, error } = await db
+        .from("employees")
+        .select("id, user_id, full_name, employee_number, phone, branch_id, is_active")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!employee) {
+        throw new Error("لا يوجد سجل موظف مرتبط بهذا الحساب");
+      }
+
+      if (employee.is_active !== true) {
+        throw new Error("هذا الحساب غير نشط. يرجى مراجعة المدير العام");
+      }
+
+      loginBox.innerHTML = `
+        <div style="${pageStyle()}">
+
+          <h2>مرحباً ${esc(employee.full_name || profile.full_name || "بك")}</h2>
+
+          <div style="${cardStyle()}">
+            <h3>بيانات الموظف</h3>
+            <p>الاسم: <strong>${esc(employee.full_name || "غير متوفر")}</strong></p>
+            <p>الرقم الوظيفي: <strong>${esc(employee.employee_number || "غير متوفر")}</strong></p>
+            <p>الفرع: <strong>${esc(branchName(employee.branch_id))}</strong></p>
+            <p>حالة الحساب: <span style="color:green">نشط</span></p>
+          </div>
+
+          <div style="${cardStyle()}">
+            <h3>الحضور والانصراف التلقائي</h3>
+            <p>
+              يعتمد النظام على موقع الهاتف وتحقق الخادم من نطاق الفرع
+              ومدة البقاء داخله أو خارجه.
+            </p>
+            <p id="employeeGpsStatus" style="color:#b7791f">
+              جارٍ التحقق من إعدادات متابعة الموقع...
+            </p>
+          </div>
+
+          <div style="${cardStyle()}">
+            <h3>تعليمات مهمة</h3>
+            <ul>
+              <li>اسمح للمتصفح باستخدام موقع الهاتف عند تفعيل المتابعة.</li>
+              <li>فعّل خدمة الموقع GPS في الهاتف.</li>
+              <li>اترك صفحة النظام مفتوحة أثناء الدوام.</li>
+              <li>إغلاق الصفحة أو توقف المتصفح قد يوقف إرسال تحديثات الموقع.</li>
+            </ul>
+          </div>
+
+          <button id="logoutButton" style="${btnStyle("#dc3545")}">
+            تسجيل الخروج
+          </button>
+
+        </div>
+      `;
+
+      document.getElementById("logoutButton").onclick = logout;
+
+      const gpsStatus = document.getElementById("employeeGpsStatus");
+
+      startEmployeeGps(gpsStatus);
+
+    } catch (error) {
+      console.error("Employee page error:", error);
+
+      loginBox.innerHTML = `
+        <div style="${pageStyle()}">
+          <h2>تعذر فتح صفحة الموظف</h2>
+          <p style="color:red">${esc(error.message)}</p>
+          <button id="logoutButton" style="${btnStyle("#dc3545")}">
+            تسجيل الخروج
+          </button>
+        </div>
+      `;
+
+      document.getElementById("logoutButton").onclick = logout;
+    }
+  }
+
+  // =====================================
   // التحقق من المستخدم وصلاحياته
   // =====================================
 
   async function showUserPage(user) {
     if (!loginBox) return;
+
+    stopEmployeeGps();
 
     loginBox.innerHTML = `
       <div style="${pageStyle()}">
@@ -1265,17 +1462,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      loginBox.innerHTML = `
-        <div style="${pageStyle()}">
-          <h2>مرحباً ${esc(profile.full_name || "بك")}</h2>
-          <p>صفحة الموظف قيد التجهيز.</p>
-          <button id="logoutButton" style="${btnStyle("#dc3545")}">
-            تسجيل الخروج
-          </button>
-        </div>
-      `;
-
-      document.getElementById("logoutButton").onclick = logout;
+      await showEmployeePage(user, profile);
 
     } catch (error) {
       console.error("Profile error:", error);
