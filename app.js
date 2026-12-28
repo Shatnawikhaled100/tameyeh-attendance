@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
   const status = document.getElementById("connectionStatus");
@@ -9,11 +10,14 @@ document.addEventListener("DOMContentLoaded", function () {
   const forgotPassword = document.getElementById("forgotPassword");
   const loginBox = document.querySelector(".login");
 
+  // =====================================
   // إعدادات GPS
+  // =====================================
+
+  // يبقى false حتى ننتهي من مراجعة واختبار النظام.
+  // لا تغيّره الآن.
   const GPS_CLIENT_ENABLED = false;
-  const GPS_ENABLED_BRANCH_IDS = [
-    "a368322e-42df-4c80-982f-fcd682a4bc5e"
-  ];
+
   const GPS_SEND_INTERVAL = 30000;
   let employeeWatchId = null;
   let lastGpsSentAt = 0;
@@ -151,12 +155,17 @@ document.addEventListener("DOMContentLoaded", function () {
     location.reload();
   }
 
+  // =====================================
   // إرسال موقع الموظف إلى Edge Function
+  // =====================================
+
   async function sendEmployeeLocation(position, gpsStatus) {
     if (!GPS_CLIENT_ENABLED) return;
+
     if (gpsRequestInProgress) return;
 
     const now = Date.now();
+
     if (now - lastGpsSentAt < GPS_SEND_INTERVAL) return;
 
     gpsRequestInProgress = true;
@@ -191,7 +200,9 @@ document.addEventListener("DOMContentLoaded", function () {
         throw new Error(detail);
       }
 
-      if (data?.error) throw new Error(data.error);
+      if (data?.error) {
+        throw new Error(data.error);
+      }
 
       if (gpsStatus) {
         if (data?.enabled === false || data?.gps_enabled === false) {
@@ -232,20 +243,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  // =====================================
   // بدء متابعة موقع الموظف
-  function startEmployeeGps(gpsStatus, branchId) {
+  // =====================================
+
+  function startEmployeeGps(gpsStatus) {
     stopEmployeeGps();
 
     if (!GPS_CLIENT_ENABLED) {
       gpsStatus.textContent =
         "متابعة GPS متوقفة مؤقتاً حتى اكتمال الاختبار";
-      gpsStatus.style.color = "#b7791f";
-      return;
-    }
-
-    if (!GPS_ENABLED_BRANCH_IDS.includes(branchId)) {
-      gpsStatus.textContent =
-        "متابعة GPS غير مفعلة لهذا الفرع حالياً";
       gpsStatus.style.color = "#b7791f";
       return;
     }
@@ -284,6 +291,14 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     );
   }
+
+  // =====================================
+  // لوحة المدير العام
+  // =====================================
+
+  function showAdminPanel() {
+    stopEmployeeGps();
+
     if (!loginBox) return;
 
     loginBox.innerHTML = `
@@ -297,6 +312,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <h3>إضافة موظف جديد</h3>
 
         <form id="createEmployeeForm">
+
           <label>اسم الموظف</label>
           <input id="employeeName" required style="${inputStyle()}" placeholder="الاسم الكامل">
 
@@ -318,6 +334,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <button id="createEmployeeButton" type="submit" style="${btnStyle("#198754")}">
             إضافة الموظف
           </button>
+
         </form>
 
         <p id="employeeMessage"></p>
@@ -327,6 +344,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <h3>إنشاء حساب مدير فرع</h3>
 
         <form id="createManagerForm">
+
           <label>اسم مدير الفرع</label>
           <input id="managerName" required style="${inputStyle()}" placeholder="الاسم الكامل">
 
@@ -348,6 +366,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <button id="createManagerButton" type="submit" style="${btnStyle("#1769aa")}">
             إنشاء حساب مدير الفرع
           </button>
+
         </form>
 
         <p id="adminMessage"></p>
@@ -447,25 +466,32 @@ document.addEventListener("DOMContentLoaded", function () {
 
       employeeList.innerHTML = filtered.map(employee => `
         <div style="${cardStyle()}">
+
           <h3>${esc(employee.full_name || "بدون اسم")}</h3>
+
           <p>
             الرقم الوظيفي:
             <strong>${esc(employee.employee_number || "غير متوفر")}</strong>
           </p>
+
           <p>الهاتف: ${esc(employee.phone || "غير مسجل")}</p>
           <p>الفرع: ${esc(branchName(employee.branch_id))}</p>
+
           <p>الصفة:
             ${employee.role === "manager" ? "مدير فرع" : "موظف"}
           </p>
+
           <p style="color:${employee.is_active ? "green" : "red"}">
             الحالة: ${employee.is_active ? "نشط" : "غير نشط"}
           </p>
+
           <button
             type="button"
             data-edit-employee="${esc(employee.id)}"
             style="${btnStyle("#0d6efd")}">
             تعديل البيانات
           </button>
+
           <button
             type="button"
             data-employee-action="${employee.is_active ? "deactivate" : "activate"}"
@@ -473,6 +499,7 @@ document.addEventListener("DOMContentLoaded", function () {
             style="${btnStyle(employee.is_active ? "#dc3545" : "#198754")}">
             ${employee.is_active ? "تعطيل الحساب" : "إعادة تفعيل الحساب"}
           </button>
+
         </div>
       `).join("");
     }
@@ -575,7 +602,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
       } catch (error) {
         console.error("Manage employee error:", error);
+
         alert("تعذر تنفيذ العملية: " + (error.message || "خطأ غير معروف"));
+
         button.disabled = false;
         renderAdminEmployees();
       }
@@ -595,6 +624,7 @@ document.addEventListener("DOMContentLoaded", function () {
         alert("لم يتم العثور على الموظف");
         return;
       }
+
       const oldModal = document.getElementById("editEmployeeModal");
       if (oldModal) oldModal.remove();
 
@@ -1199,6 +1229,7 @@ document.addEventListener("DOMContentLoaded", function () {
         </p>
       `;
     }
+
     function renderShifts() {
       const days = [
         "الأحد", "الإثنين", "الثلاثاء", "الأربعاء",
@@ -1377,8 +1408,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const gpsStatus = document.getElementById("employeeGpsStatus");
 
-      // تمرير فرع الموظف حتى يتم التحقق من الفرع المسموح له
-      startEmployeeGps(gpsStatus, employee.branch_id);
+      startEmployeeGps(gpsStatus);
 
     } catch (error) {
       console.error("Employee page error:", error);
@@ -1454,6 +1484,7 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("logoutButton").onclick = logout;
     }
   }
+
   // =====================================
   // تسجيل الدخول
   // =====================================
