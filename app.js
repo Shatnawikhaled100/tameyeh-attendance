@@ -379,27 +379,23 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    // البحث أثناء الكتابة
     employeeSearch.addEventListener("input", () => {
       renderAdminEmployees();
     });
 
-    // التصفية عند اختيار الفرع
     employeeBranchFilter.addEventListener("change", () => {
       renderAdminEmployees();
     });
 
-    // التصفية عند اختيار حالة الحساب
     employeeStatusFilter.addEventListener("change", () => {
       renderAdminEmployees();
     });
 
-    // تحديث القائمة
     document.getElementById("refreshAdminEmployees").onclick =
       loadAdminEmployees;
 
     // =====================================
-    // تعطيل وتفعيل حساب الموظف
+    // تعطيل وتفعيل حساب الموظف - تم الإصلاح
     // =====================================
 
     employeeList.addEventListener("click", async event => {
@@ -411,14 +407,18 @@ document.addEventListener("DOMContentLoaded", function () {
       const employeeId = button.dataset.employeeId;
 
       const employee = allAdminEmployees.find(
-        e => e.id === employeeId
+        e => String(e.id) === String(employeeId)
       );
 
-      if (!employee) return;
+      if (!employee) {
+        alert("لم يتم العثور على الموظف");
+        return;
+      }
 
-      const operation = action === "deactivate"
-        ? "تعطيل"
-        : "إعادة تفعيل";
+      // إرسال Boolean حقيقي إلى Supabase
+      const isActive = action === "activate";
+
+      const operation = isActive ? "إعادة تفعيل" : "تعطيل";
 
       if (!confirm(
         `هل أنت متأكد من ${operation} حساب ${employee.full_name}؟`
@@ -435,67 +435,47 @@ document.addEventListener("DOMContentLoaded", function () {
           {
             body: {
               employee_id: employeeId,
-              action
+              is_active: isActive
             }
           }
         );
 
-        if (error) throw error;
+        if (error) {
+          let detail = error.message || "حدث خطأ";
 
-        if (!data?.success) {
-          throw new Error(data?.error || "فشلت العملية");
+          if (error.context?.clone) {
+            try {
+              const response = await error.context.clone().json();
+
+              detail =
+                response.error ||
+                response.message ||
+                response.details ||
+                detail;
+
+            } catch (_) {}
+          }
+
+          throw new Error(detail);
+        }
+
+        if (!data || !data.success) {
+          throw new Error(
+            data?.error || "فشلت عملية تغيير حالة الموظف"
+          );
         }
 
         alert(data.message);
+
         await loadAdminEmployees();
 
       } catch (error) {
         console.error("Manage employee error:", error);
 
-        let detail = error.message || "خطأ غير معروف";
-
-        try {
-          const context = error.context;
-
-          if (context) {
-            const response = typeof context.clone === "function"
-              ? context.clone()
-              : context;
-
-            if (typeof response.json === "function") {
-              const responseBody = await response.json();
-
-              detail =
-                responseBody.error ||
-                responseBody.message ||
-                responseBody.msg ||
-                responseBody.details ||
-                detail;
-
-            } else if (typeof response.text === "function") {
-              const responseText = await response.text();
-
-              if (responseText) {
-                try {
-                  const parsed = JSON.parse(responseText);
-
-                  detail =
-                    parsed.error ||
-                    parsed.message ||
-                    parsed.msg ||
-                    parsed.details ||
-                    responseText;
-                } catch (_) {
-                  detail = responseText;
-                }
-              }
-            }
-          }
-        } catch (readError) {
-          console.error("Could not read error details:", readError);
-        }
-
-        alert("تعذر تنفيذ العملية: " + detail);
+        alert(
+          "تعذر تنفيذ العملية: " +
+          (error.message || "خطأ غير معروف")
+        );
 
         button.disabled = false;
         renderAdminEmployees();
@@ -696,6 +676,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     body.error ||
                     body.message ||
                     detail;
+
                 } catch (_) {}
               }
 
