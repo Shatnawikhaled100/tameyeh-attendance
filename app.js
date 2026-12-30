@@ -1496,6 +1496,14 @@ function startEmployeeGps(gpsStatus) {
 
       const gpsStatus = document.getElementById("employeeGpsStatus");
 
+const checkInButton = document.getElementById("checkInButton");
+const checkOutButton = document.getElementById("checkOutButton");
+
+checkInButton.onclick = () =>
+  performAttendanceAction("check_in", gpsStatus, checkInButton);
+
+checkOutButton.onclick = () =>
+  performAttendanceAction("check_out", gpsStatus, checkOutButton);
       startEmployeeGps(gpsStatus);
 
     } catch (error) {
