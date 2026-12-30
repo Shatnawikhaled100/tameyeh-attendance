@@ -1041,7 +1041,7 @@ function startEmployeeGps(gpsStatus) {
   // =====================================
 
   async function showManagerPanel(profile) {
-    stopEmployeeGps();
+  
 
     if (!loginBox) return;
 
