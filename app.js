@@ -1069,6 +1069,21 @@ if (!managerEmployee || managerEmployee.is_active !== true) {
         <h2>لوحة إدارة الفرع</h2>
         <h3>${esc(branchName(branchId))}</h3>
         <p>مدير الفرع: ${esc(profile.full_name)}</p>
+<div style="${cardStyle()}">
+  <h3>الحضور والانصراف الشخصي</h3>
+
+  <button id="managerCheckInButton" style="${btnStyle("#198754")}">
+    بصمة بدء الدوام
+  </button>
+
+  <button id="managerCheckOutButton" style="${btnStyle("#dc3545")}">
+    بصمة إنهاء الدوام
+  </button>
+
+  <p id="managerGpsStatus" style="color:#b7791f">
+    جارٍ التحقق من الموقع...
+  </p>
+</div>
 
         <button id="logoutButton" style="${btnStyle("#dc3545")}">
           تسجيل الخروج
