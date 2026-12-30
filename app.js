@@ -155,134 +155,33 @@ document.addEventListener("DOMContentLoaded", function () {
     location.reload();
   }
 
+ 
   // =====================================
-  // إرسال موقع الموظف إلى Edge Function
-  // =====================================
+// إرسال الموقع وتنفيذ بصمة الدوام
+// =====================================
 
-  async function sendEmployeeLocation(position, gpsStatus) {
-    if (!GPS_CLIENT_ENABLED) return;
+let employeeGpsInterval = null;
 
-    if (gpsRequestInProgress) return;
-
-    const now = Date.now();
-
-    if (now - lastGpsSentAt < GPS_SEND_INTERVAL) return;
-
-    gpsRequestInProgress = true;
-    lastGpsSentAt = now;
-
-    try {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-      const accuracy = position.coords.accuracy;
-
-      const { data, error } = await db.functions.invoke(
-        "gps-attendance",
-        {
-          body: {
-            latitude,
-            longitude,
-            accuracy
-          }
-        }
-      );
-
-      if (error) {
-        let detail = error.message || "تعذر إرسال الموقع";
-
-        if (error.context?.clone) {
-          try {
-            const response = await error.context.clone().json();
-            detail = response.error || response.message || detail;
-          } catch (_) {}
-        }
-
-        throw new Error(detail);
-      }
-
-      if (data?.error) {
-        throw new Error(data.error);
-      }
-
-      if (gpsStatus) {
-        if (data?.enabled === false || data?.gps_enabled === false) {
-          gpsStatus.textContent = "متابعة الموقع غير مفعلة لهذا الفرع";
-          gpsStatus.style.color = "#b7791f";
-        } else if (data?.action === "check_in") {
-          gpsStatus.textContent = "تم تسجيل الحضور تلقائياً";
-          gpsStatus.style.color = "green";
-        } else if (data?.action === "check_out") {
-          gpsStatus.textContent = "تم تسجيل الانصراف تلقائياً";
-          gpsStatus.style.color = "green";
-        } else if (data?.inside) {
-          gpsStatus.textContent = "أنت داخل نطاق الفرع - جارٍ احتساب مدة التواجد";
-          gpsStatus.style.color = "green";
-        } else if (data?.outside) {
-          gpsStatus.textContent = "أنت خارج نطاق الفرع - جارٍ احتساب مدة المغادرة";
-          gpsStatus.style.color = "#b7791f";
-        } else if (data?.uncertain) {
-          gpsStatus.textContent = "دقة الموقع غير كافية لتحديد النطاق";
-          gpsStatus.style.color = "#b7791f";
-        } else {
-          gpsStatus.textContent = "تم تحديث الموقع";
-          gpsStatus.style.color = "#1769aa";
-        }
-      }
-
-    } catch (error) {
-      console.error("Employee GPS error:", error);
-
-      if (gpsStatus) {
-        gpsStatus.textContent =
-          "تعذر تحديث الموقع: " + (error.message || "خطأ غير معروف");
-        gpsStatus.style.color = "red";
-      }
-
-    } finally {
-      gpsRequestInProgress = false;
-    }
-  }
-
-  // =====================================
-  // بدء متابعة موقع الموظف
-  // =====================================
-
-  function startEmployeeGps(gpsStatus) {
-    stopEmployeeGps();
-
-    if (!GPS_CLIENT_ENABLED) {
-      gpsStatus.textContent =
-        "متابعة GPS متوقفة مؤقتاً حتى اكتمال الاختبار";
-      gpsStatus.style.color = "#b7791f";
-      return;
-    }
-
+// الحصول على موقع الجهاز لحظة الضغط على زر البصمة
+function getCurrentGpsPosition() {
+  return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      gpsStatus.textContent = "هذا الجهاز لا يدعم تحديد الموقع";
-      gpsStatus.style.color = "red";
+      reject(new Error("الجهاز لا يدعم تحديد الموقع"));
       return;
     }
 
-    gpsStatus.textContent = "بانتظار إذن الموقع من الجهاز...";
-    gpsStatus.style.color = "#1769aa";
-
-    employeeWatchId = navigator.geolocation.watchPosition(
-      position => {
-        sendEmployeeLocation(position, gpsStatus);
-      },
+    navigator.geolocation.getCurrentPosition(
+      resolve,
       error => {
-        let errorMessage = "تعذر تحديد الموقع";
-
         if (error.code === 1) {
-          errorMessage = "يرجى السماح للموقع بالوصول إلى GPS من إعدادات الهاتف";
+          reject(new Error("يرجى السماح للتطبيق باستخدام الموقع"));
         } else if (error.code === 2) {
-          errorMessage = "موقع الجهاز غير متاح حالياً";
+          reject(new Error("موقع الجهاز غير متاح"));
         } else if (error.code === 3) {
-          errorMessage = "انتهت مهلة تحديد الموقع";
+          reject(new Error("انتهت مهلة تحديد الموقع"));
+        } else {
+          reject(new Error("تعذر تحديد الموقع"));
         }
-
-        gpsStatus.textContent = errorMessage;
-        gpsStatus.style.color = "red";
       },
       {
         enableHighAccuracy: true,
@@ -290,7 +189,192 @@ document.addEventListener("DOMContentLoaded", function () {
         timeout: 20000
       }
     );
+  });
+}
+
+// إرسال أمر البصمة إلى النظام
+async function invokeGpsAction(position, action) {
+  const { data, error } = await db.functions.invoke(
+    "gps-attendance",
+    {
+      body: {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        action: action
+      }
+    }
+  );
+
+  if (error) {
+    let detail = error.message || "تعذر تنفيذ العملية";
+
+    if (error.context?.clone) {
+      try {
+        const response = await error.context.clone().json();
+        detail = response.error || response.message || detail;
+      } catch (_) {}
+    }
+
+    throw new Error(detail);
   }
+
+  if (data?.error || data?.success === false) {
+    throw new Error(data.error || data.message || "لم يتم تنفيذ البصمة");
+  }
+
+  return data;
+}
+
+// تنفيذ بصمة بدء أو إنهاء الدوام
+async function performAttendanceAction(action, gpsStatus, button) {
+  if (button) {
+    button.disabled = true;
+    button.textContent = "جارٍ التحقق من الموقع...";
+  }
+
+  try {
+    if (gpsStatus) {
+      gpsStatus.textContent = "جارٍ تحديد موقعك والتحقق من الفرع...";
+      gpsStatus.style.color = "#1769aa";
+    }
+
+    const position = await getCurrentGpsPosition();
+    const data = await invokeGpsAction(position, action);
+
+    if (gpsStatus) {
+      gpsStatus.textContent =
+        data.message ||
+        (action === "check_in"
+          ? "تم تسجيل بدء الدوام بنجاح"
+          : "تم تسجيل إنهاء الدوام بنجاح");
+
+      gpsStatus.style.color = "green";
+    }
+
+    if (button) {
+      button.textContent =
+        action === "check_in"
+          ? "بصمة بدء الدوام"
+          : "بصمة إنهاء الدوام";
+    }
+
+  } catch (error) {
+    console.error("Attendance action error:", error);
+
+    if (gpsStatus) {
+      gpsStatus.textContent = error.message || "تعذر تنفيذ البصمة";
+      gpsStatus.style.color = "red";
+    }
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent =
+        action === "check_in"
+          ? "بصمة بدء الدوام"
+          : "بصمة إنهاء الدوام";
+    }
+  }
+}
+
+// تحديث الموقع فقط دون تسجيل حضور تلقائي
+async function sendEmployeeLocation(position, gpsStatus) {
+  if (!GPS_CLIENT_ENABLED || gpsRequestInProgress) return;
+
+  const now = Date.now();
+  if (now - lastGpsSentAt < GPS_SEND_INTERVAL) return;
+
+  gpsRequestInProgress = true;
+  lastGpsSentAt = now;
+
+  try {
+    const { data, error } = await db.functions.invoke(
+      "gps-attendance",
+      {
+        body: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          action: "location_update"
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    if (gpsStatus) {
+      if (data?.inside) {
+        gpsStatus.textContent = "أنت داخل نطاق الفرع";
+        gpsStatus.style.color = "green";
+      } else if (data?.outside) {
+        gpsStatus.textContent = "أنت خارج نطاق الفرع";
+        gpsStatus.style.color = "#b7791f";
+      } else {
+        gpsStatus.textContent = "تم تحديث الموقع";
+        gpsStatus.style.color = "#1769aa";
+      }
+    }
+
+  } catch (error) {
+    console.error("Employee GPS error:", error);
+
+    if (gpsStatus) {
+      gpsStatus.textContent =
+        "تعذر تحديث الموقع: " + (error.message || "خطأ غير معروف");
+      gpsStatus.style.color = "red";
+    }
+
+  } finally {
+    gpsRequestInProgress = false;
+  }
+}
+
+// بدء متابعة الموقع
+function startEmployeeGps(gpsStatus) {
+  stopEmployeeGps();
+
+  if (!GPS_CLIENT_ENABLED) return;
+
+  if (!navigator.geolocation) {
+    gpsStatus.textContent = "الجهاز لا يدعم تحديد الموقع";
+    gpsStatus.style.color = "red";
+    return;
+  }
+
+  gpsStatus.textContent = "بانتظار إذن الموقع...";
+  gpsStatus.style.color = "#1769aa";
+
+  employeeWatchId = navigator.geolocation.watchPosition(
+    position => {
+      sendEmployeeLocation(position, gpsStatus);
+    },
+    error => {
+      gpsStatus.textContent = "تعذر تحديد الموقع";
+      gpsStatus.style.color = "red";
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 20000
+    }
+  );
+
+  employeeGpsInterval = setInterval(async () => {
+    try {
+      const position = await getCurrentGpsPosition();
+      sendEmployeeLocation(position, gpsStatus);
+    } catch (error) {
+      console.error("GPS interval error:", error);
+    }
+  }, GPS_SEND_INTERVAL);
+} 
+
+    
+ 
+
+        
 
   // =====================================
   // لوحة المدير العام
