@@ -1,6 +1,12 @@
 
 document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
+async function logout() {
+  await db.auth.signOut();
+  window.location.reload();
+}
+
+window.logout = logout;
   const status = document.getElementById("connectionStatus");
   const form = document.getElementById("loginForm");
   const numberInput = document.getElementById("employeeNumber");
