@@ -1459,16 +1459,21 @@ function startEmployeeGps(gpsStatus) {
             <p>حالة الحساب: <span style="color:green">نشط</span></p>
           </div>
 
-          <div style="${cardStyle()}">
-            <h3>الحضور والانصراف التلقائي</h3>
-            <p>
-              يعتمد النظام على موقع الهاتف وتحقق الخادم من نطاق الفرع
-              ومدة البقاء داخله أو خارجه.
-            </p>
-            <p id="employeeGpsStatus" style="color:#b7791f">
-              جارٍ التحقق من إعدادات متابعة الموقع...
-            </p>
-          </div>
+         <div style="${cardStyle()}">
+  <h3>الحضور والانصراف</h3>
+
+  <button id="checkInButton" style="${btnStyle("#198754")}">
+    بصمة بدء الدوام
+  </button>
+
+  <button id="checkOutButton" style="${btnStyle("#dc3545")}">
+    بصمة إنهاء الدوام
+  </button>
+
+  <p id="employeeGpsStatus" style="color:#b7791f">
+    جارٍ التحقق من الموقع...
+  </p>
+</div>
 
           <div style="${cardStyle()}">
             <h3>تعليمات مهمة</h3>
