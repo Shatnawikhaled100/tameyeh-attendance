@@ -1108,7 +1108,17 @@ if (!managerEmployee || managerEmployee.is_active !== true) {
     `;
 
     document.getElementById("logoutButton").onclick = logout;
+const managerGpsStatus = document.getElementById("managerGpsStatus");
+const managerCheckInButton = document.getElementById("managerCheckInButton");
+const managerCheckOutButton = document.getElementById("managerCheckOutButton");
 
+managerCheckInButton.onclick = () =>
+  performAttendanceAction("check_in", managerGpsStatus, managerCheckInButton);
+
+managerCheckOutButton.onclick = () =>
+  performAttendanceAction("check_out", managerGpsStatus, managerCheckOutButton);
+
+startEmployeeGps(managerGpsStatus);
     document.querySelectorAll(".navBtn").forEach(button => {
       button.addEventListener("click", () => {
         currentSection = button.dataset.section;
