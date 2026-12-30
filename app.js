@@ -140,20 +140,19 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function stopEmployeeGps() {
-    if (employeeWatchId !== null && navigator.geolocation) {
-      navigator.geolocation.clearWatch(employeeWatchId);
-    }
-
-    employeeWatchId = null;
-    lastGpsSentAt = 0;
-    gpsRequestInProgress = false;
+  if (employeeWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(employeeWatchId);
   }
 
-  async function logout() {
-    stopEmployeeGps();
-    await db.auth.signOut();
-    location.reload();
+  if (employeeGpsInterval !== null) {
+    clearInterval(employeeGpsInterval);
+    employeeGpsInterval = null;
   }
+
+  employeeWatchId = null;
+  lastGpsSentAt = 0;
+  gpsRequestInProgress = false;
+}
 
  
   // =====================================
