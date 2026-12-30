@@ -1046,7 +1046,17 @@ function startEmployeeGps(gpsStatus) {
     if (!loginBox) return;
 
     const branchId = profile.branch_id;
+const { data: managerEmployee, error: managerEmployeeError } = await db
+  .from("employees")
+  .select("id, user_id, full_name, employee_number, branch_id, is_active")
+  .eq("user_id", profile.id)
+  .maybeSingle();
 
+if (managerEmployeeError) throw managerEmployeeError;
+
+if (!managerEmployee || managerEmployee.is_active !== true) {
+  throw new Error("تعذر العثور على سجل وظيفي نشط لمدير الفرع");
+}
     let employees = [];
     let attendanceRecords = [];
     let locations = [];
