@@ -1562,7 +1562,18 @@ document.addEventListener("DOMContentLoaded", function () {
       };
 
       checkOutButton.onclick = () => {
-        performAttendanceAction("check_out", employee, gpsStatus);
+        performAttendanceAction("check_out",
+      checkInButton.onclick = () => {
+        performAttendanceAction(
+          "check_in",
+          gpsStatus,
+          checkInButton,
+          employee.id,
+          "employee"
+        );
+      };
+
+ employee, gpsStatus);
       };
 
       refreshAttendancePanel(employee.id, "employee");
