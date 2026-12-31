@@ -110,56 +110,66 @@ document.addEventListener("DOMContentLoaded", function () {
   // تنسيقات الواجهة
   // =====================================
 
-  function pageStyle() {
-    return `
-      direction: rtl;
-      text-align: right;
-      font-family: Arial, sans-serif;
-      width: 100%;
-      max-width: 1000px;
-      margin: 15px auto;
-      padding: 15px;
-      box-sizing: border-box;
-      color: #222;
-    `;
-  }
+ 
+function pageStyle() {
+  return `
+    direction: rtl;
+    text-align: right;
+    font-family: Tahoma, Arial, sans-serif;
+    width: 100%;
+    max-width: 1000px;
+    margin: 15px auto;
+    padding: 15px;
+    box-sizing: border-box;
+    color: #49372F;
+    background: #F5E9D5;
+    border-radius: 20px;
+  `;
+}
 
-  function btnStyle(color = "#1769aa") {
-    return `
-      background: ${color};
-      color: white;
-      border: 0;
-      border-radius: 7px;
-      padding: 10px 14px;
-      margin: 4px;
-      cursor: pointer;
-      font-size: 14px;
-    `;
-  }
+function btnStyle(color = "#B52328") {
+  return `
+    background: ${color === "#1769aa" ? "#B52328" : color};
+    color: white;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 5px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+    font-family: Tahoma, Arial, sans-serif;
+  `;
+}
 
-  function inputStyle() {
-    return `
-      width: 100%;
-      padding: 10px;
-      margin: 6px 0;
-      border: 1px solid #ccc;
-      border-radius: 7px;
-      box-sizing: border-box;
-      font-size: 14px;
-    `;
-  }
+function inputStyle() {
+  return `
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0;
+    border: 1px solid #E4D5C0;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-size: 15px;
+    background: #FFFCF6;
+    color: #49372F;
+    font-family: Tahoma, Arial, sans-serif;
+  `;
+}
 
-  function cardStyle() {
-    return `
-      background: white;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      padding: 15px;
-      margin: 10px 0;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
-      box-sizing: border-box;
-    `;
-  }
+function cardStyle() {
+  return `
+    background: #FFFCF6;
+    border: 1px solid #EADCC7;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 12px 0;
+    box-shadow: 0 5px 16px rgba(90,55,30,0.08);
+    box-sizing: border-box;
+    color: #49372F;
+  `;
+}
+
 
   function showMessage(text, color = "red") {
     if (!message) return;
