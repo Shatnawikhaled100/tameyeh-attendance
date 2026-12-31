@@ -4,13 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>طعميه للمطاعم | نظام الدوام</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -32,9 +29,7 @@
       text-align: center;
     }
 
-    h1 {
-      color: #26364a;
-    }
+    h1 { color: #26364a; }
 
     input {
       width: 100%;
@@ -71,23 +66,16 @@
       font-size: 14px;
     }
   </style>
-
 </head>
 
 <body>
-
   <div class="login">
-
     <h1>طعميه للمطاعم</h1>
-
     <h3>نظام الحضور والانصراف</h3>
 
-    <p id="connectionStatus">
-      جاري تجهيز النظام...
-    </p>
+    <p id="connectionStatus">جاري تجهيز النظام...</p>
 
     <form id="loginForm">
-
       <input
         id="employeeNumber"
         type="text"
@@ -104,103 +92,85 @@
         required
       >
 
-      <button
-        type="submit"
-        id="loginButton"
-      >
+      <button type="submit" id="loginButton">
         تسجيل الدخول
       </button>
-
     </form>
 
     <p id="loginMessage"></p>
-
     <p>نظام إدارة دوام الموظفين</p>
-
   </div>
 
-  <!-- تحميل مكتبة Supabase مع مصدر احتياطي -->
   <script>
     (function () {
-
       const status = document.getElementById("connectionStatus");
 
-      function loadSupabase(url, fallback) {
+      function showError(message) {
+        status.textContent = message;
+        status.style.color = "red";
+      }
 
+      function loadScript(url, onSuccess, onError) {
         const script = document.createElement("script");
-
         script.src = url;
-
-        script.onload = function () {
-
-          if (!window.supabase) {
-            status.textContent = "تعذر تحميل مكتبة Supabase";
-            status.style.color = "red";
-            return;
-          }
-
-          loadLocalFiles();
-
-        };
-
-        script.onerror = function () {
-
-          if (fallback) {
-            loadSupabase(fallback, null);
-          } else {
-            status.textContent = "تعذر تحميل مكتبة الاتصال";
-            status.style.color = "red";
-          }
-
-        };
-
+        script.onload = onSuccess;
+        script.onerror = onError;
         document.head.appendChild(script);
-
       }
 
-      function loadLocalFiles() {
+      function loadApp() {
+        loadScript(
+          "./supabase.js?v=10",
+          function () {
+            if (!window.supabaseClient) {
+              showError("تعذر تهيئة اتصال قاعدة البيانات");
+              return;
+            }
 
-        const config = document.createElement("script");
+            loadScript(
+              "./app.js?v=15",
+              function () {
+                // app.js يعمل بعد تحميل DOM مباشرة.
+              },
+              function () {
+                showError("تعذر تحميل ملف app.js");
+              }
+            );
+          },
+          function () {
+            showError("تعذر تحميل إعدادات Supabase");
+          }
+        );
+      }
 
-        config.src = "./supabase.js?v=10";
+      function loadSupabaseFallback() {
+        loadScript(
+          "https://unpkg.com/@supabase/supabase-js@2",
+          function () {
+            if (!window.supabase) {
+              showError("تعذر تحميل مكتبة Supabase");
+              return;
+            }
+            loadApp();
+          },
+          function () {
+            showError("تعذر تحميل مكتبة Supabase من المصدرين");
+          }
+        );
+      }
 
-        config.onload = function () {
-
-          if (!window.supabaseClient) {
-            status.textContent = "تعذر تهيئة الاتصال بقاعدة البيانات";
-            status.style.color = "red";
+      loadScript(
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+        function () {
+          if (!window.supabase) {
+            loadSupabaseFallback();
             return;
           }
-
-          const app = document.createElement("script");
-
-          app.src = "./app.js?v=14";
-
-          app.onerror = function () {
-            status.textContent = "تعذر تحميل ملف النظام app.js";
-            status.style.color = "red";
-          };
-
-          document.body.appendChild(app);
-
-        };
-
-        config.onerror = function () {
-          status.textContent = "تعذر تحميل إعدادات Supabase";
-          status.style.color = "red";
-        };
-
-        document.body.appendChild(config);
-
-      }
-
-      loadSupabase(
-        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-        "https://unpkg.com/@supabase/supabase-js@2"
+          loadApp();
+        },
+        loadSupabaseFallback
       );
-
     })();
   </script>
-
 </body>
 </html>
