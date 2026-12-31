@@ -1333,11 +1333,12 @@ refreshAttendancePanel(managerEmployee.id, "manager");
 
       if (shiftsError) throw shiftsError;
 
-      const { data: attendance, error: attendanceError } = await db
-        .from("attendance_records")
-        .select("*, employees(full_name, employee_number)")
-        .order("recorded_at", { ascending: false })
-        .limit(500);
+ const { data: attendance, error: attendanceError } = await db
+  .from("attendance_records")
+  .select("*, employees(full_name, employee_number)")
+  .in("employee_id", employees.map(employee => employee.id))
+  .order("recorded_at", { ascending: false })
+  .limit(500);
 
       if (attendanceError) throw attendanceError;
 
