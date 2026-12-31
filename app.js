@@ -479,15 +479,18 @@ function cardStyle() {
         gpsStatus.style.color = "red";
       }
 
-    } finally {
+      } finally {
       if (button) {
-        button.disabled = false;
         button.textContent =
           action === "check_in"
             ? "بصمة بدء الدوام"
             : "بصمة إنهاء الدوام";
       }
-    }
+
+      if (employeeId && panelPrefix) {
+        await refreshAttendancePanel(employeeId, panelPrefix);
+      }
+    } 
   }
 
   // تحديث الموقع فقط دون تسجيل حضور تلقائي
