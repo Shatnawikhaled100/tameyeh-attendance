@@ -234,6 +234,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // إرسال أمر البصمة إلى النظام
+  
   async function invokeGpsAction(position, action) {
     const { data, error } = await db.functions.invoke(
       "gps-attendance",
@@ -253,19 +254,86 @@ document.addEventListener("DOMContentLoaded", function () {
       if (error.context?.clone) {
         try {
           const response = await error.context.clone().json();
-          detail = response.error || response.message || detail;
+          detail =
+            response.error ||
+            response.message ||
+            response.details ||
+            detail;
         } catch (_) {}
       }
 
       throw new Error(detail);
     }
 
-    if (data?.error || data?.success === false) {
-      throw new Error(data.error || data.message || "لم يتم تنفيذ البصمة");
+    if (!data || data.success !== true) {
+      throw new Error(
+        data?.error ||
+        data?.message ||
+        "لم يؤكد النظام نجاح العملية"
+      );
+    }
+
+    if (action === "check_in") {
+      if (!data.session_id) {
+        throw new Error(
+          "لم يتم تأكيد إنشاء جلسة الدوام"
+        );
+      }
+
+      const { data: session, error: sessionError } = await db
+        .from("attendance_sessions")
+        .select("id, status")
+        .eq("id", data.session_id)
+        .eq("status", "open")
+        .maybeSingle();
+
+      if (sessionError) throw sessionError;
+
+      if (!session) {
+        throw new Error(
+          "تم إرسال البصمة ولكن لم يتم العثور على جلسة دوام مفتوحة"
+        );
+      }
+    }
+
+    if (action === "check_out") {
+      const { data: authData, error: authError } =
+        await db.auth.getUser();
+
+      if (authError) throw authError;
+
+      const { data: employee, error: employeeError } = await db
+        .from("employees")
+        .select("id")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+
+      if (employeeError) throw employeeError;
+
+      if (!employee) {
+        throw new Error("تعذر العثور على السجل الوظيفي");
+      }
+
+      const { data: openSession, error: openSessionError } = await db
+        .from("attendance_sessions")
+        .select("id")
+        .eq("employee_id", employee.id)
+        .eq("status", "open")
+        .limit(1)
+        .maybeSingle();
+
+      if (openSessionError) throw openSessionError;
+
+      if (openSession) {
+        throw new Error(
+          "لم يتم إغلاق جلسة الدوام، يرجى المحاولة مرة أخرى"
+        );
+      }
     }
 
     return data;
   }
+
 
   // قراءة الجلسة المفتوحة وعرض حالتها ومدة الدوام
   async function refreshAttendancePanel(employeeId, prefix) {
