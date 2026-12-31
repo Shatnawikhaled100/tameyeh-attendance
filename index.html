@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>طعميه للمطاعم | نظام الدوام</title>
+  <meta name="theme-color" content="#F5E9D5">
+  <title>طعمية للمطاعم | نظام الدوام</title>
 
   <style>
     * {
@@ -13,46 +14,83 @@
 
     body {
       margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f3f5f7;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #F5E9D5;
       display: flex;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      padding: 20px;
     }
 
     .login {
-      background: white;
-      width: 90%;
-      max-width: 380px;
-      padding: 28px;
-      border-radius: 16px;
-      box-shadow: 0 4px 20px #0001;
+      background: #FFFCF6;
+      width: 100%;
+      max-width: 400px;
+      padding: 35px 28px;
+      border-radius: 24px;
+      box-shadow: 0 12px 35px rgba(90, 55, 30, 0.12);
       text-align: center;
+      border: 1px solid #EADCC7;
     }
 
     h1 {
-      color: #26364a;
+      color: #B52328;
+      font-family: "Arial Black", Tahoma, Arial, sans-serif;
+      font-size: 43px;
+      font-weight: 900;
+      margin: 0 0 8px;
+      letter-spacing: -2px;
+    }
+
+    h3 {
+      color: #725B4B;
+      font-size: 18px;
+      margin: 8px 0 25px;
+      font-weight: 700;
+    }
+
+    #connectionStatus {
+      color: #806C59;
+      font-size: 13px;
+      margin-bottom: 18px;
+      overflow-wrap: anywhere;
     }
 
     input {
       width: 100%;
-      padding: 14px;
-      margin: 10px 0;
-      border: 1px solid #ddd;
-      border-radius: 8px;
+      padding: 15px;
+      margin: 9px 0;
+      border: 1px solid #E4D5C0;
+      border-radius: 12px;
       font-size: 16px;
+      background: #FFFDF9;
+      outline: none;
+      font-family: Tahoma, Arial, sans-serif;
+    }
+
+    input:focus {
+      border-color: #B52328;
+      box-shadow: 0 0 0 3px rgba(181, 35, 40, 0.09);
     }
 
     button {
       width: 100%;
-      padding: 14px;
-      background: #26364a;
+      padding: 15px;
+      margin-top: 14px;
+      background: #B52328;
       color: white;
       border: 0;
-      border-radius: 8px;
-      font-size: 17px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: bold;
       cursor: pointer;
+      font-family: Tahoma, Arial, sans-serif;
+      transition: 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.98);
     }
 
     button:disabled {
@@ -60,14 +98,34 @@
       cursor: not-allowed;
     }
 
-    #connectionStatus {
-      font-size: 13px;
-      overflow-wrap: anywhere;
+    #loginMessage {
+      color: #B52328;
+      font-size: 14px;
+      margin-top: 14px;
     }
 
-    #loginMessage {
-      color: red;
-      font-size: 14px;
+    .footer {
+      color: #9A8775;
+      font-size: 12px;
+      margin-top: 25px;
+    }
+
+    .brand-decoration {
+      width: 55px;
+      height: 4px;
+      background: #B52328;
+      border-radius: 10px;
+      margin: 15px auto 20px;
+    }
+
+    @media (max-width: 400px) {
+      .login {
+        padding: 30px 20px;
+      }
+
+      h1 {
+        font-size: 38px;
+      }
     }
   </style>
 </head>
@@ -75,12 +133,17 @@
 <body>
 
   <div class="login">
-    <h1>طعميه للمطاعم</h1>
+
+    <h1>طعمية</h1>
+
+    <div class="brand-decoration"></div>
+
     <h3>نظام الحضور والانصراف</h3>
 
     <p id="connectionStatus">جاري تجهيز النظام...</p>
 
     <form id="loginForm">
+
       <input
         id="employeeNumber"
         type="text"
@@ -100,10 +163,13 @@
       <button type="submit" id="loginButton">
         تسجيل الدخول
       </button>
+
     </form>
 
     <p id="loginMessage"></p>
-    <p>نظام إدارة دوام الموظفين</p>
+
+    <p class="footer">نظام إدارة دوام الموظفين</p>
+
   </div>
 
   <script>
@@ -139,10 +205,6 @@
               "./app.js?v=16",
 
               function () {
-                /*
-                  إذا انتهى تحميل الصفحة قبل تحميل app.js،
-                  نشغّل الحدث الذي ينتظره app.js مرة واحدة.
-                */
                 if (document.readyState !== "loading") {
                   document.dispatchEvent(
                     new Event("DOMContentLoaded")
