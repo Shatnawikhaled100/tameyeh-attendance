@@ -72,9 +72,6 @@
     }
   </style>
 
-  <!-- مكتبة Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 </head>
 
 <body>
@@ -122,11 +119,88 @@
 
   </div>
 
-  <!-- إعدادات Supabase -->
-  <script src="./supabase.js?v=10"></script>
+  <!-- تحميل مكتبة Supabase مع مصدر احتياطي -->
+  <script>
+    (function () {
 
-  <!-- النظام الرئيسي - النسخة 13 -->
-  <script src="./app.js?v=14"></script>
+      const status = document.getElementById("connectionStatus");
+
+      function loadSupabase(url, fallback) {
+
+        const script = document.createElement("script");
+
+        script.src = url;
+
+        script.onload = function () {
+
+          if (!window.supabase) {
+            status.textContent = "تعذر تحميل مكتبة Supabase";
+            status.style.color = "red";
+            return;
+          }
+
+          loadLocalFiles();
+
+        };
+
+        script.onerror = function () {
+
+          if (fallback) {
+            loadSupabase(fallback, null);
+          } else {
+            status.textContent = "تعذر تحميل مكتبة الاتصال";
+            status.style.color = "red";
+          }
+
+        };
+
+        document.head.appendChild(script);
+
+      }
+
+      function loadLocalFiles() {
+
+        const config = document.createElement("script");
+
+        config.src = "./supabase.js?v=10";
+
+        config.onload = function () {
+
+          if (!window.supabaseClient) {
+            status.textContent = "تعذر تهيئة الاتصال بقاعدة البيانات";
+            status.style.color = "red";
+            return;
+          }
+
+          const app = document.createElement("script");
+
+          app.src = "./app.js?v=14";
+
+          app.onerror = function () {
+            status.textContent = "تعذر تحميل ملف النظام app.js";
+            status.style.color = "red";
+          };
+
+          document.body.appendChild(app);
+
+        };
+
+        config.onerror = function () {
+          status.textContent = "تعذر تحميل إعدادات Supabase";
+          status.style.color = "red";
+        };
+
+        document.body.appendChild(config);
+
+      }
+
+      loadSupabase(
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+        "https://unpkg.com/@supabase/supabase-js@2"
+      );
+
+    })();
+  </script>
 
 </body>
 </html>
