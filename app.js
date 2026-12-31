@@ -1579,19 +1579,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
       const checkInButton = document.getElementById("checkInButton");
       const checkOutButton = document.getElementById("checkOutButton");
 
-            checkOutButton.onclick = () => {
-        performAttendanceAction(
-          "check_out",
-          gpsStatus,
-          checkOutButton,
-          employee.id,
-          "employee"
-        );
-      };
-
-      checkOutButton.onclick = () => {
-        performAttendanceAction("check_out",
-      checkInButton.onclick = () => {
+       checkInButton.onclick = () => {
         performAttendanceAction(
           "check_in",
           gpsStatus,
@@ -1601,8 +1589,18 @@ refreshAttendancePanel(managerEmployee.id, "manager");
         );
       };
 
- employee, gpsStatus);
+      checkOutButton.onclick = () => {
+        performAttendanceAction(
+          "check_out",
+          gpsStatus,
+          checkOutButton,
+          employee.id,
+          "employee"
+        );
       };
+
+      startEmployeeGps(gpsStatus);
+      refreshAttendancePanel(employee.id, "employee");
 
      startEmployeeGps(gpsStatus);
 refreshAttendancePanel(employee.id, "employee"); 
