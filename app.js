@@ -1246,20 +1246,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <hr>
 
-        <div id="dashboardStats">جارٍ تحميل البيانات...</div>
+ <div class="managerSection" id="home">
+  <h3>الرئيسية</h3>
+  <div id="managerStats">جارٍ تحميل الإحصائيات...</div>
+</div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:5px;margin:15px 0">
-          <button class="navBtn" data-section="home" style="${btnStyle()}">الرئيسية</button>
-          <button class="navBtn" data-section="employees" style="${btnStyle()}">الموظفون</button>
-          <button class="navBtn" data-section="attendance" style="${btnStyle()}">الحضور والانصراف</button>
-          <button class="navBtn" data-section="locations" style="${btnStyle()}">مواقع الموظفين</button>
-          <button class="navBtn" data-section="photos" style="${btnStyle()}">صور الإثبات</button>
-          <button class="navBtn" data-section="reports" style="${btnStyle()}">التقارير</button>
-          <button class="navBtn" data-section="shifts" style="${btnStyle()}">الشفتات والساعات</button>
-        </div>
+<div class="managerSection" id="employees">
+  <h3>الموظفون</h3>
+  <div id="employeesContent">جارٍ تحميل الموظفين...</div>
+</div>
 
-        <div id="managerContent">جارٍ التحميل...</div>
+<div class="managerSection" id="attendance">
+  <h3>الحضور والانصراف</h3>
+  <div id="attendanceContent">جارٍ تحميل الحضور...</div>
+</div>
 
+<div class="managerSection" id="locations">
+  <h3>مواقع الموظفين</h3>
+  <div id="locationsContent">جارٍ تحميل المواقع...</div>
+</div>
+
+<div class="managerSection" id="photos">
+  <h3>صور الإثبات</h3>
+  <div id="photosContent">جارٍ تحميل الصور...</div>
+</div>
+
+<div class="managerSection" id="reports">
+  <h3>التقارير</h3>
+  <div id="reportsContent">جارٍ تحميل التقارير...</div>
+</div>
+
+<div class="managerSection" id="shifts">
+  <h3>الشفتات والساعات</h3>
+  <div id="shiftsContent">جارٍ تحميل الشفتات...</div>
+</div>
       </div>
     `;
 
