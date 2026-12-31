@@ -14,7 +14,7 @@
   "theme_color": "#F5E9D5",
   "icons": [
     {
-      "src": "./app-icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
