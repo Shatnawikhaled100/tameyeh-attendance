@@ -1510,6 +1510,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
     }
 
     await loadData();
+    renderSection();
   }
 
   async function showEmployeePage(user, profile) {
