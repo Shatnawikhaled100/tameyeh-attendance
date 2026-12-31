@@ -1600,10 +1600,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
       };
 
       startEmployeeGps(gpsStatus);
-      refreshAttendancePanel(employee.id, "employee");
-
-     startEmployeeGps(gpsStatus);
-refreshAttendancePanel(employee.id, "employee"); 
+      refreshAttendancePanel(employee.id, "employee"); 
 
     } catch (error) {
      loginBox.innerHTML = `
