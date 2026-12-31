@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
   const db = window.supabaseClient;
 async function logout() {
@@ -28,9 +27,12 @@ window.logout = logout;
   let employeeWatchId = null;
   let lastGpsSentAt = 0;
   let gpsRequestInProgress = false;
+  let attendanceTimerInterval = null;
+  let attendanceRefreshInterval = null;
+  let currentAttendanceStartedAt = null;
 
   const branches = [
-    { id: "032d1a0b-66ac-4b83-aa2e-3a3c05a7bfe8", name: "مجمع عمان" },
+    { id: "032d1a0b-66ac-4b83-aae2-3a3c05a7bfe8", name: "مجمع عمان" },
     { id: "591fc9f9-d729-41fe-aae7-241853400db3", name: "دوار العيادات" },
     { id: "a368322e-42df-4c80-982f-fcd682a4bc5e", name: "إربد الأهلية" },
     { id: "c860ed54-a6ec-4128-abe8-23ecddb129f7", name: "دوار الدرة" },
@@ -158,9 +160,14 @@ window.logout = logout;
   employeeWatchId = null;
   lastGpsSentAt = 0;
   gpsRequestInProgress = false;
+  if (attendanceTimerInterval !== null) clearInterval(attendanceTimerInterval);
+  if (attendanceRefreshInterval !== null) clearInterval(attendanceRefreshInterval);
+  attendanceTimerInterval = null;
+  attendanceRefreshInterval = null;
+  currentAttendanceStartedAt = null;
 }
 
- 
+
   // =====================================
 // إرسال الموقع وتنفيذ بصمة الدوام
 // =====================================
@@ -227,12 +234,102 @@ async function invokeGpsAction(position, action) {
   if (data?.error || data?.success === false) {
     throw new Error(data.error || data.message || "لم يتم تنفيذ البصمة");
   }
+// قراءة الجلسة المفتوحة وعرض حالتها ومدة الدوام
+async function refreshAttendancePanel(employeeId, prefix) {
+  const state = document.getElementById(prefix + "AttendanceState");
+  const startTime = document.getElementById(prefix + "AttendanceStartTime");
+  const duration = document.getElementById(prefix + "AttendanceDuration");
 
-  return data;
+  const checkInButton = document.getElementById(
+    prefix === "employee" ? "checkInButton" : "managerCheckInButton"
+  );
+
+  const checkOutButton = document.getElementById(
+    prefix === "employee" ? "checkOutButton" : "managerCheckOutButton"
+  );
+
+  if (!state || !startTime || !duration || !employeeId) return;
+
+  try {
+    const { data, error } = await db
+      .from("attendance_sessions")
+      .select("id, started_at, status")
+      .eq("employee_id", employeeId)
+      .eq("status", "open")
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data) {
+      currentAttendanceStartedAt = data.started_at;
+
+      state.textContent = "أنت على رأس الدوام";
+      state.style.color = "green";
+
+      startTime.textContent = formatDate(data.started_at);
+
+      duration.textContent = formatAttendanceDuration(data.started_at);
+
+      if (checkInButton) checkInButton.disabled = true;
+      if (checkOutButton) checkOutButton.disabled = false;
+
+    } else {
+      currentAttendanceStartedAt = null;
+
+      state.textContent = "لا يوجد دوام مفتوح حالياً";
+      state.style.color = "#b7791f";
+
+      startTime.textContent = "—";
+      duration.textContent = "00:00:00";
+
+      if (checkInButton) checkInButton.disabled = false;
+      if (checkOutButton) checkOutButton.disabled = true;
+    }
+
+    if (attendanceTimerInterval !== null) {
+      clearInterval(attendanceTimerInterval);
+    }
+
+    if (attendanceRefreshInterval !== null) {
+      clearInterval(attendanceRefreshInterval);
+    }
+
+    attendanceTimerInterval = setInterval(() => {
+      const timer = document.getElementById(
+        prefix + "AttendanceDuration"
+      );
+
+      if (timer && currentAttendanceStartedAt) {
+        timer.textContent = formatAttendanceDuration(
+          currentAttendanceStartedAt
+        );
+      }
+    }, 1000);
+
+    attendanceRefreshInterval = setInterval(() => {
+      refreshAttendancePanel(employeeId, prefix);
+    }, GPS_SEND_INTERVAL);
+
+  } catch (error) {
+    console.error("Attendance session refresh error:", error);
+
+    state.textContent =
+      "تعذر تحميل حالة الدوام: " + (error.message || "");
+
+    state.style.color = "red";
+  }
 }
 
 // تنفيذ بصمة بدء أو إنهاء الدوام
-async function performAttendanceAction(action, gpsStatus, button) {
+async function performAttendanceAction(
+  action,
+  gpsStatus,
+  button,
+  employeeId,
+  panelPrefix
+) {
   if (button) {
     button.disabled = true;
     button.textContent = "جارٍ التحقق من الموقع...";
@@ -240,12 +337,19 @@ async function performAttendanceAction(action, gpsStatus, button) {
 
   try {
     if (gpsStatus) {
-      gpsStatus.textContent = "جارٍ تحديد موقعك والتحقق من الفرع...";
+      gpsStatus.textContent =
+        "جارٍ تحديد موقعك والتحقق من الفرع...";
+
       gpsStatus.style.color = "#1769aa";
     }
 
     const position = await getCurrentGpsPosition();
+
     const data = await invokeGpsAction(position, action);
+
+    if (employeeId && panelPrefix) {
+      await refreshAttendancePanel(employeeId, panelPrefix);
+    }
 
     if (gpsStatus) {
       gpsStatus.textContent =
@@ -268,13 +372,16 @@ async function performAttendanceAction(action, gpsStatus, button) {
     console.error("Attendance action error:", error);
 
     if (gpsStatus) {
-      gpsStatus.textContent = error.message || "تعذر تنفيذ البصمة";
+      gpsStatus.textContent =
+        error.message || "تعذر تنفيذ البصمة";
+
       gpsStatus.style.color = "red";
     }
 
   } finally {
     if (button) {
       button.disabled = false;
+
       button.textContent =
         action === "check_in"
           ? "بصمة بدء الدوام"
@@ -288,6 +395,7 @@ async function sendEmployeeLocation(position, gpsStatus) {
   if (!GPS_CLIENT_ENABLED || gpsRequestInProgress) return;
 
   const now = Date.now();
+
   if (now - lastGpsSentAt < GPS_SEND_INTERVAL) return;
 
   gpsRequestInProgress = true;
@@ -307,15 +415,18 @@ async function sendEmployeeLocation(position, gpsStatus) {
     );
 
     if (error) throw error;
+
     if (data?.error) throw new Error(data.error);
 
     if (gpsStatus) {
       if (data?.inside) {
         gpsStatus.textContent = "أنت داخل نطاق الفرع";
         gpsStatus.style.color = "green";
+
       } else if (data?.outside) {
         gpsStatus.textContent = "أنت خارج نطاق الفرع";
         gpsStatus.style.color = "#b7791f";
+
       } else {
         gpsStatus.textContent = "تم تحديث الموقع";
         gpsStatus.style.color = "#1769aa";
@@ -327,7 +438,9 @@ async function sendEmployeeLocation(position, gpsStatus) {
 
     if (gpsStatus) {
       gpsStatus.textContent =
-        "تعذر تحديث الموقع: " + (error.message || "خطأ غير معروف");
+        "تعذر تحديث الموقع: " +
+        (error.message || "خطأ غير معروف");
+
       gpsStatus.style.color = "red";
     }
 
@@ -355,10 +468,12 @@ function startEmployeeGps(gpsStatus) {
     position => {
       sendEmployeeLocation(position, gpsStatus);
     },
+
     error => {
       gpsStatus.textContent = "تعذر تحديد الموقع";
       gpsStatus.style.color = "red";
     },
+
     {
       enableHighAccuracy: true,
       maximumAge: 0,
@@ -369,72 +484,27 @@ function startEmployeeGps(gpsStatus) {
   employeeGpsInterval = setInterval(async () => {
     try {
       const position = await getCurrentGpsPosition();
+
       sendEmployeeLocation(position, gpsStatus);
+
     } catch (error) {
       console.error("GPS interval error:", error);
     }
   }, GPS_SEND_INTERVAL);
-} 
+}
 
-    
- 
+  return data;
+}
 
-        
-
-  // =====================================
-  // لوحة المدير العام
-  // =====================================
-
-  function showAdminPanel() {
-    stopEmployeeGps();
-
-    if (!loginBox) return;
-
-    loginBox.innerHTML = `
-      <div style="${pageStyle()}">
-
-        <h2>لوحة المدير العام</h2>
-        <p>نظام الحضور والانصراف - شركة طعمية للمطاعم</p>
-
-        <hr>
-
-        <h3>إضافة موظف جديد</h3>
-
-        <form id="createEmployeeForm">
-
-          <label>اسم الموظف</label>
-          <input id="employeeName" required style="${inputStyle()}" placeholder="الاسم الكامل">
-
-          <label>الرقم الوظيفي</label>
-          <input id="newEmployeeNumber" required style="${inputStyle()}" placeholder="الرقم الوظيفي">
-
-          <label>رقم الهاتف</label>
-          <input id="employeePhone" style="${inputStyle()}" placeholder="رقم الهاتف">
-
-          <label>كلمة المرور</label>
-          <input id="employeePassword" type="password" minlength="6" required style="${inputStyle()}" placeholder="كلمة المرور">
-
-          <label>الفرع</label>
-          <select id="employeeBranch" required style="${inputStyle()}">
-            <option value="">اختر الفرع</option>
-            ${branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}
-          </select>
-
-          <button id="createEmployeeButton" type="submit" style="${btnStyle("#198754")}">
-            إضافة الموظف
-          </button>
-
-        </form>
-
-        <p id="employeeMessage"></p>
-
-        <hr>
-
-        <h3>إنشاء حساب مدير فرع</h3>
-
-        <form id="createManagerForm">
-
-          <label>اسم مدير الفرع</label>
+// عرض مدة الدوام الحالية
+function formatAttendanceDuration(startedAt) {
+  if (!startedAt) return "00:00:00";
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+  const hours = String(Math.floor(seconds / 3600)).padStart(2, "0");
+  const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+  const remaining = String(seconds % 60).padStart(2, "0");
+  return hours + ":" + minutes + ":" + remaining;
+}
           <input id="managerName" required style="${inputStyle()}" placeholder="الاسم الكامل">
 
           <label>الرقم الوظيفي</label>
@@ -685,7 +755,6 @@ function startEmployeeGps(gpsStatus) {
         if (!data || !data.success) {
           throw new Error(data?.error || "فشلت عملية تغيير حالة الموظف");
         }
-
         alert(data.message);
         await loadAdminEmployees();
 
@@ -935,7 +1004,6 @@ function startEmployeeGps(gpsStatus) {
 
         if (error) {
           let detail = error.message || "حدث خطأ";
-
           if (error.context?.clone) {
             try {
               const body = await error.context.clone().json();
@@ -1047,7 +1115,7 @@ function startEmployeeGps(gpsStatus) {
   // =====================================
 
   async function showManagerPanel(profile) {
-  
+
 
     if (!loginBox) return;
 
@@ -1086,6 +1154,9 @@ if (!managerEmployee || managerEmployee.is_active !== true) {
     بصمة إنهاء الدوام
   </button>
 
+  <p>حالة الدوام: <strong id="managerAttendanceState">جارٍ التحميل...</strong></p>
+  <p>وقت بدء الدوام: <span id="managerAttendanceStartTime">—</span></p>
+  <p>مدة الدوام: <strong id="managerAttendanceDuration">00:00:00</strong></p>
   <p id="managerGpsStatus" style="color:#b7791f">
     جارٍ التحقق من الموقع...
   </p>
@@ -1119,11 +1190,12 @@ const managerCheckInButton = document.getElementById("managerCheckInButton");
 const managerCheckOutButton = document.getElementById("managerCheckOutButton");
 
 managerCheckInButton.onclick = () =>
-  performAttendanceAction("check_in", managerGpsStatus, managerCheckInButton);
+  performAttendanceAction("check_in", managerGpsStatus, managerCheckInButton, managerEmployee.id, "manager");
 
 managerCheckOutButton.onclick = () =>
-  performAttendanceAction("check_out", managerGpsStatus, managerCheckOutButton);
+  performAttendanceAction("check_out", managerGpsStatus, managerCheckOutButton, managerEmployee.id, "manager");
 
+refreshAttendancePanel(managerEmployee.id, "manager");
 startEmployeeGps(managerGpsStatus);
     document.querySelectorAll(".navBtn").forEach(button => {
       button.addEventListener("click", () => {
@@ -1180,8 +1252,6 @@ startEmployeeGps(managerGpsStatus);
 
           attendanceRecords = attendanceResult.data || [];
           locations = locationResult.data || [];
-        }
-
         const today = localDate();
 
         const todayRecords = attendanceRecords.filter(record =>
@@ -1434,6 +1504,18 @@ startEmployeeGps(managerGpsStatus);
           break;
 
         case "photos":
+          content.innerHTML = `<h3>صور الإثبات</h3>${renderPhotos()}`;
+          break;
+
+        case "reports":
+          content.innerHTML = `<h3>التقارير</h3>${renderReports()}`;
+          break;
+
+        case "shifts":
+          content.innerHTML = `<h3>الشفتات والساعات</h3>${renderShifts()}`;
+          break;
+      }
+        case "photos":
           content.innerHTML = `<h3>صور إثبات الحضور</h3>${renderPhotos()}`;
           break;
 
@@ -1511,6 +1593,9 @@ startEmployeeGps(managerGpsStatus);
     بصمة إنهاء الدوام
   </button>
 
+  <p>حالة الدوام: <strong id="employeeAttendanceState">جارٍ التحميل...</strong></p>
+  <p>وقت بدء الدوام: <span id="employeeAttendanceStartTime">—</span></p>
+  <p>مدة الدوام: <strong id="employeeAttendanceDuration">00:00:00</strong></p>
   <p id="employeeGpsStatus" style="color:#b7791f">
     جارٍ التحقق من الموقع...
   </p>
@@ -1541,10 +1626,10 @@ const checkInButton = document.getElementById("checkInButton");
 const checkOutButton = document.getElementById("checkOutButton");
 
 checkInButton.onclick = () =>
-  performAttendanceAction("check_in", gpsStatus, checkInButton);
+  performAttendanceAction("check_in", gpsStatus, checkInButton, employee.id, "employee");
 
 checkOutButton.onclick = () =>
-  performAttendanceAction("check_out", gpsStatus, checkOutButton);
+  performAttendanceAction("check_out", gpsStatus, checkOutButton, employee.id, "employee");
       startEmployeeGps(gpsStatus);
 
     } catch (error) {
