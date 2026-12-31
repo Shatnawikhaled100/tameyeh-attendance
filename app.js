@@ -1557,8 +1557,14 @@ document.addEventListener("DOMContentLoaded", function () {
       const checkInButton = document.getElementById("checkInButton");
       const checkOutButton = document.getElementById("checkOutButton");
 
-      checkInButton.onclick = () => {
-        performAttendanceAction("check_in", employee, gpsStatus);
+            checkOutButton.onclick = () => {
+        performAttendanceAction(
+          "check_out",
+          gpsStatus,
+          checkOutButton,
+          employee.id,
+          "employee"
+        );
       };
 
       checkOutButton.onclick = () => {
