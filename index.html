@@ -7,7 +7,9 @@
   <title>طعميه للمطاعم | نظام الدوام</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -29,7 +31,9 @@
       text-align: center;
     }
 
-    h1 { color: #26364a; }
+    h1 {
+      color: #26364a;
+    }
 
     input {
       width: 100%;
@@ -69,6 +73,7 @@
 </head>
 
 <body>
+
   <div class="login">
     <h1>طعميه للمطاعم</h1>
     <h3>نظام الحضور والانصراف</h3>
@@ -112,15 +117,18 @@
 
       function loadScript(url, onSuccess, onError) {
         const script = document.createElement("script");
+
         script.src = url;
         script.onload = onSuccess;
         script.onerror = onError;
+
         document.head.appendChild(script);
       }
 
       function loadApp() {
         loadScript(
           "./supabase.js?v=10",
+
           function () {
             if (!window.supabaseClient) {
               showError("تعذر تهيئة اتصال قاعدة البيانات");
@@ -128,15 +136,26 @@
             }
 
             loadScript(
-              "./app.js?v=15",
+              "./app.js?v=16",
+
               function () {
-                // app.js يعمل بعد تحميل DOM مباشرة.
+                /*
+                  إذا انتهى تحميل الصفحة قبل تحميل app.js،
+                  نشغّل الحدث الذي ينتظره app.js مرة واحدة.
+                */
+                if (document.readyState !== "loading") {
+                  document.dispatchEvent(
+                    new Event("DOMContentLoaded")
+                  );
+                }
               },
+
               function () {
                 showError("تعذر تحميل ملف app.js");
               }
             );
           },
+
           function () {
             showError("تعذر تحميل إعدادات Supabase");
           }
@@ -146,13 +165,16 @@
       function loadSupabaseFallback() {
         loadScript(
           "https://unpkg.com/@supabase/supabase-js@2",
+
           function () {
             if (!window.supabase) {
               showError("تعذر تحميل مكتبة Supabase");
               return;
             }
+
             loadApp();
           },
+
           function () {
             showError("تعذر تحميل مكتبة Supabase من المصدرين");
           }
@@ -161,16 +183,20 @@
 
       loadScript(
         "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+
         function () {
           if (!window.supabase) {
             loadSupabaseFallback();
             return;
           }
+
           loadApp();
         },
+
         loadSupabaseFallback
       );
     })();
   </script>
+
 </body>
 </html>
