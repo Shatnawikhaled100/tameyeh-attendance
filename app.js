@@ -1510,7 +1510,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
         throw new Error("هذا الحساب غير نشط. يرجى مراجعة الإدارة.");
       }
 
-      app.innerHTML = `
+      loginBox.innerHTML = `
         <div style="${pageStyle()}">
           <div style="${cardStyle()}">
             <h2>مرحباً ${esc(employee.full_name)}</h2>
