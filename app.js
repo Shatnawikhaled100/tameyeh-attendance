@@ -1586,7 +1586,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
 refreshAttendancePanel(employee.id, "employee"); 
 
     } catch (error) {
-      app.innerHTML = `
+     loginBox.innerHTML = `
         <div style="${pageStyle()}">
           <div style="${cardStyle()}">
             <h3>تعذر فتح صفحة الموظف</h3>
