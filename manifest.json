@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "طعمية للمطاعم | نظام الحضور والانصراف",
+  "short_name": "طعمية",
+  "description": "نظام الحضور والانصراف لموظفي طعمية للمطاعم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "portrait",
+  "background_color": "#F5E9D5",
+  "theme_color": "#F5E9D5",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
