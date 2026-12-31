@@ -1287,8 +1287,8 @@ document.addEventListener("DOMContentLoaded", function () {
         "manager"
       );
 
-    refreshAttendancePanel(managerEmployee.id, "manager");
     startEmployeeGps(managerGpsStatus);
+refreshAttendancePanel(managerEmployee.id, "manager");
 
     document.querySelectorAll(".navBtn").forEach(button => {
       button.addEventListener("click", () => {
@@ -1582,8 +1582,8 @@ document.addEventListener("DOMContentLoaded", function () {
  employee, gpsStatus);
       };
 
-      refreshAttendancePanel(employee.id, "employee");
-      startEmployeeGps(gpsStatus);
+     startEmployeeGps(gpsStatus);
+refreshAttendancePanel(employee.id, "employee"); 
 
     } catch (error) {
       app.innerHTML = `
