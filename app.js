@@ -1287,6 +1287,90 @@ async function refreshAttendancePanel(employeeId, prefix) {
         renderAdminEmployees();
       }
     });
+    // الحذف النهائي للموظف المعطل
+    employeeList.addEventListener("click", async event => {
+      const button = event.target.closest("[data-delete-employee]");
+      if (!button) return;
+
+      const employeeId = button.dataset.deleteEmployee;
+      const employee = allAdminEmployees.find(e => e.id === employeeId);
+
+      if (!employee) {
+        alert("لم يتم العثور على الموظف");
+        return;
+      }
+
+      if (employee.is_active !== false) {
+        alert("يجب تعطيل حساب الموظف أولاً");
+        return;
+      }
+
+      const confirmed = confirm(
+        "تحذير: سيتم حذف حساب الدخول والبيانات الشخصية والإجازات والشفتات والموقع.\n\nستبقى سجلات البصمات والتقارير التاريخية محفوظة.\n\nهل تريد المتابعة؟"
+      );
+
+      if (!confirmed) return;
+
+      const verification = prompt(
+        "للتأكيد، اكتب الرقم الوظيفي للموظف:\n" +
+        employee.employee_number
+      );
+
+      if (verification !== employee.employee_number) {
+        alert("الرقم الوظيفي غير مطابق. تم إلغاء الحذف.");
+        return;
+      }
+
+      const finalConfirm = confirm(
+        "هل أنت متأكد من تنفيذ الحذف النهائي؟ لا يمكن التراجع عن هذه العملية."
+      );
+
+      if (!finalConfirm) return;
+
+      button.disabled = true;
+      button.textContent = "جارٍ الحذف...";
+
+      try {
+        const { data, error } = await db.functions.invoke(
+          "delete-employee",
+          {
+            body: {
+              employee_id: employeeId
+            }
+          }
+        );
+
+        if (error) {
+          let detail = error.message || "حدث خطأ";
+
+          if (error.context?.clone) {
+            try {
+              const response = await error.context.clone().json();
+              detail =
+                response.error ||
+                response.details ||
+                response.message ||
+                detail;
+            } catch (_) {}
+          }
+
+          throw new Error(detail);
+        }
+
+        if (!data || !data.success) {
+          throw new Error(data?.error || "فشلت عملية الحذف");
+        }
+
+        alert(data.message || "تم حذف الحساب بنجاح");
+        await loadAdminEmployees();
+
+      } catch (error) {
+        console.error("Delete employee error:", error);
+        alert("تعذر إتمام الحذف: " + error.message);
+        button.disabled = false;
+        button.textContent = "حذف نهائي";
+      }
+    });
 
     // تعديل بيانات الموظف
     employeeList.addEventListener("click", async event => {
