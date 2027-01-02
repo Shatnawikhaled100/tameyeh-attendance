@@ -1655,8 +1655,7 @@ async function refreshAttendancePanel(employeeId, prefix) {
 
         <div style="${cardStyle()}">
           <h3>الحضور والانصراف الشخصي</h3>
-
-          <button id="managerCheckInButton" style="${btnStyle("#198754")}">
+<button id="managerCheckInButton" disabled style="${btnStyle("#198754")}">
             بصمة بدء الدوام
           </button>
 
