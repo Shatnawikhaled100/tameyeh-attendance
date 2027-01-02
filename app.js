@@ -1658,8 +1658,8 @@ async function refreshAttendancePanel(employeeId, prefix) {
 <button id="managerCheckInButton" disabled style="${btnStyle("#198754")}">
             بصمة بدء الدوام
           </button>
-
-          <button id="managerCheckOutButton" style="${btnStyle("#dc3545")}">
+<button id="managerCheckOutButton" disabled style="${btnStyle("#dc3545")}">
+        
             بصمة إنهاء الدوام
           </button>
 
