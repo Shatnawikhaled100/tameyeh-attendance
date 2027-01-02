@@ -1359,7 +1359,7 @@ async function refreshAttendancePanel(employeeId, prefix) {
 
         if (!data || !data.success) {
           throw new Error("استجابة الخادم: " + JSON.stringify(data));
-{
+} 
         alert(data.message || "تم حذف الحساب بنجاح");
         await loadAdminEmployees();
 
