@@ -615,105 +615,52 @@ function cardStyle() {
   }
 
   // إرسال أمر البصمة إلى النظام
-  
-  async function invokeGpsAction(position, action) {
-    const { data, error } = await db.functions.invoke(
-      "gps-attendance",
-      {
-        body: {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          action: action
-        }
-      }
-    );
 
-    if (error) {
-      let detail = error.message || "تعذر تنفيذ العملية";
-
-      if (error.context?.clone) {
-        try {
-          const response = await error.context.clone().json();
-          detail =
-            response.error ||
-            response.message ||
-            response.details ||
-            detail;
-        } catch (_) {}
-      }
-
-      throw new Error(detail);
-    }
-
-    if (!data || data.success !== true) {
-      throw new Error(
-        data?.error ||
-        data?.message ||
-        "لم يؤكد النظام نجاح العملية"
-      );
-    }
-
-    if (action === "check_in") {
-      if (!data.session_id) {
-        throw new Error(
-          "لم يتم تأكيد إنشاء جلسة الدوام"
-        );
-      }
-
-      const { data: session, error: sessionError } = await db
-        .from("attendance_sessions")
-        .select("id, status")
-        .eq("id", data.session_id)
-        .eq("status", "open")
-        .maybeSingle();
-
-      if (sessionError) throw sessionError;
-
-      if (!session) {
-        throw new Error(
-          "تم إرسال البصمة ولكن لم يتم العثور على جلسة دوام مفتوحة"
-        );
+   
+async function invokeGpsAction(position, action) {
+  const { data, error } = await db.functions.invoke(
+    "gps-attendance",
+    {
+      body: {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        action: action
       }
     }
+  );
 
-    if (action === "check_out") {
-      const { data: authData, error: authError } =
-        await db.auth.getUser();
+  if (error) {
+    let detail = error.message || "تعذر تنفيذ العملية";
 
-      if (authError) throw authError;
-
-      const { data: employee, error: employeeError } = await db
-        .from("employees")
-        .select("id")
-        .eq("user_id", authData.user.id)
-        .maybeSingle();
-
-      if (employeeError) throw employeeError;
-
-      if (!employee) {
-        throw new Error("تعذر العثور على السجل الوظيفي");
-      }
-
-      const { data: openSession, error: openSessionError } = await db
-        .from("attendance_sessions")
-        .select("id")
-        .eq("employee_id", employee.id)
-        .eq("status", "open")
-        .limit(1)
-        .maybeSingle();
-
-      if (openSessionError) throw openSessionError;
-
-      if (openSession) {
-        throw new Error(
-          "لم يتم إغلاق جلسة الدوام، يرجى المحاولة مرة أخرى"
-        );
-      }
+    if (error.context?.clone) {
+      try {
+        const response = await error.context.clone().json();
+        detail =
+          response.error ||
+          response.message ||
+          response.details ||
+          detail;
+      } catch (_) {}
     }
 
-    return data;
+    throw new Error(detail);
   }
+
+  if (!data || data.success !== true) {
+    throw new Error(
+      data?.error ||
+      data?.message ||
+      "لم يؤكد النظام نجاح العملية"
+    );
+  }
+
+  return data;
+}
+  
+
+
+
 
 
   // قراءة الجلسة المفتوحة وعرض حالتها ومدة الدوام
