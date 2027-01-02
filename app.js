@@ -1917,21 +1917,19 @@ if (employeesContainer) {
       `).join("") || "<p>لا يوجد موظفون في هذا الفرع.</p>";
     }
 
-    function renderAttendance(records) {
-document.getElementById("employeesContent")?.addEventListener("click", event => {
-  const button = event.target.closest("[data-manager-employee-details]");
-  if (!button) return;
+function renderAttendance(records) {
+  const container = document.getElementById("attendanceContent");
+  if (!container) return;
 
-  const employeeId = button.dataset.managerEmployeeDetails;
-
-        <div style="${cardStyle()}">
-          <strong>${employeeName(record.employees)}</strong>
-          <p>الرقم الوظيفي: ${employeeNumber(record.employees)}</p>
-          <p>الحركة: ${record.attendance_type === "check_in" ? "بدء الدوام" : "إنهاء الدوام"}</p>
-          <p>الوقت: ${esc(record.recorded_at || "—")}</p>
-        </div>
-      `).join("") || "<p>لا توجد حركات حضور وانصراف.</p>";
-    }
+  container.innerHTML = records.map(record => `
+    <div style="${cardStyle()}">
+      <strong>${employeeName(record.employees)}</strong>
+      <p>الرقم الوظيفي: ${employeeNumber(record.employees)}</p>
+      <p>الحركة: ${record.attendance_type === "check_in" ? "بدء الدوام" : "إنهاء الدوام"}</p>
+      <p>الوقت: ${esc(record.recorded_at || "—")}</p>
+    </div>
+  `).join("") || "<p>لا توجد حركات حضور وانصراف.</p>";
+}
 
     function renderLocations(locations) {
       const container = document.getElementById("locationsContent");
