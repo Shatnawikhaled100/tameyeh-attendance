@@ -1904,21 +1904,6 @@ document.getElementById("employeesContent")?.addEventListener("click", event => 
 
   const employeeId = button.dataset.managerEmployeeDetails;
 
-  const employee = employees.find(
-    item => String(item.id) === String(employeeId)
-  );
-
-  if (employee) {
-    openEmployeeDetails(employee, {
-      canCreate: true,
-      canEdit: false
-    });
-  }
-});
-      const container = document.getElementById("attendanceContent");
-      if (!container) return;
-
-      container.innerHTML = records.map(record => `
         <div style="${cardStyle()}">
           <strong>${employeeName(record.employees)}</strong>
           <p>الرقم الوظيفي: ${employeeNumber(record.employees)}</p>
