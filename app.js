@@ -1892,12 +1892,7 @@ refreshAttendancePanel(managerEmployee.id, "manager");
   style="${btnStyle("#6c757d")}">
   تفاصيل الموظف
 </button>
-<button
-  type="button"
-  data-manager-employee-details="${esc(employee.id)}"
-  style="${btnStyle("#6c757d")}">
-  تفاصيل الموظف
-</button>
+ 
         </div>
       `).join("") || "<p>لا يوجد موظفون في هذا الفرع.</p>";
     }
