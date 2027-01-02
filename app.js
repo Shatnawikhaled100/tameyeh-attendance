@@ -1797,7 +1797,27 @@ refreshAttendancePanel(managerEmployee.id, "manager");
         .order("full_name");
 
       if (employeesError) throw employeesError;
+const employeesContainer = document.getElementById("employeesContent");
 
+if (employeesContainer) {
+  employeesContainer.onclick = event => {
+    const button = event.target.closest("[data-manager-employee-details]");
+    if (!button) return;
+
+    const employeeId = button.dataset.managerEmployeeDetails;
+
+    const employee = employees.find(
+      item => String(item.id) === String(employeeId)
+    );
+
+    if (employee) {
+      openEmployeeDetails(employee, {
+        canCreate: true,
+        canEdit: false
+      });
+    }
+  };
+}
       const { data: shifts, error: shiftsError } = await db
         .from("branch_shift_templates")
         .select("*")
