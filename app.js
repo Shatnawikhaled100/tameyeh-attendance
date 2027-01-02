@@ -107,6 +107,377 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   // =====================================
+  // نافذة تفاصيل الموظف والإجازات
+  // =====================================
+
+  async function openEmployeeDetails(employee, permissions = {}) {
+    const canCreate = permissions.canCreate === true;
+    const canEdit = permissions.canEdit === true;
+
+    document.getElementById("employeeDetailsModal")?.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "employeeDetailsModal";
+    modal.style.cssText = `
+      position:fixed; inset:0; z-index:99999;
+      background:rgba(0,0,0,.6); overflow:auto;
+      padding:12px; direction:rtl; box-sizing:border-box;
+    `;
+
+    modal.innerHTML = `
+      <div style="${cardStyle()}max-width:800px;margin:20px auto;background:#F5E9D5;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>تفاصيل الموظف</h2>
+          <button type="button" data-close-details style="${btnStyle("#6c757d")}">إغلاق</button>
+        </div>
+
+        <div style="${cardStyle()}">
+          <h3>${esc(employee.full_name || "بدون اسم")}</h3>
+          <p>الرقم الوظيفي: ${esc(employee.employee_number || "—")}</p>
+          <p>الهاتف: ${esc(employee.phone || "غير مسجل")}</p>
+          <p>الفرع: ${esc(branchName(employee.branch_id))}</p>
+          <p>الحالة: ${employee.is_active ? "نشط" : "غير نشط"}</p>
+        </div>
+
+        <div style="${cardStyle()}">
+          <h3>سجل جلسات الدوام</h3>
+          <div id="employeeDetailSessions">جارٍ التحميل...</div>
+        </div>
+
+        <div style="${cardStyle()}">
+          <h3>سجل الحضور والانصراف</h3>
+          <div id="employeeDetailMovements">جارٍ التحميل...</div>
+        </div>
+
+        <div style="${cardStyle()}">
+          <h3>الإجازات المسجلة</h3>
+          <div id="employeeDetailLeaves">جارٍ التحميل...</div>
+        </div>
+
+        ${canCreate ? `
+          <div style="${cardStyle()}">
+            <h3 id="leaveFormTitle">تسجيل إجازة جديدة</h3>
+
+            <form id="employeeLeaveForm">
+              <input type="hidden" id="employeeLeaveId">
+
+              <label>نوع الإجازة</label>
+              <select id="employeeLeaveType" required style="${inputStyle()}">
+                <option value="monthly">شهرية</option>
+                <option value="personal">شخصية</option>
+                <option value="sick">مرضية</option>
+                <option value="annual">سنوية</option>
+              </select>
+
+              <label>طريقة الإجازة</label>
+              <select id="employeeLeaveDuration" required style="${inputStyle()}">
+                <option value="days">بالأيام</option>
+                <option value="hours">بالساعات</option>
+              </select>
+
+              <label>تاريخ الإجازة / البداية</label>
+              <input id="employeeLeaveStartDate" type="date" required style="${inputStyle()}">
+
+              <div id="leaveEndDateBox">
+                <label>تاريخ النهاية</label>
+                <input id="employeeLeaveEndDate" type="date" required style="${inputStyle()}">
+              </div>
+
+              <div id="leaveHoursBox" style="display:none;">
+                <label>ساعة البداية</label>
+                <input id="employeeLeaveStartTime" type="time" style="${inputStyle()}">
+
+                <label>ساعة النهاية</label>
+                <input id="employeeLeaveEndTime" type="time" style="${inputStyle()}">
+              </div>
+
+              <label>السبب (اختياري)</label>
+              <textarea id="employeeLeaveReason" rows="3" style="${inputStyle()}"></textarea>
+
+              <button id="employeeLeaveSave" type="submit" style="${btnStyle("#198754")}">
+                حفظ الإجازة
+              </button>
+
+              ${canEdit ? `
+                <button type="button" data-reset-leave style="${btnStyle("#6c757d")}">
+                  إلغاء التعديل
+                </button>
+              ` : ""}
+              <p id="employeeLeaveMessage"></p>
+            </form>
+          </div>
+        ` : ""}
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const byId = id => document.getElementById(id);
+
+    function resetLeaveForm() {
+      byId("employeeLeaveForm")?.reset();
+      byId("employeeLeaveId").value = "";
+      byId("leaveFormTitle").textContent = "تسجيل إجازة جديدة";
+      byId("employeeLeaveSave").textContent = "حفظ الإجازة";
+      setLeaveMode();
+    }
+
+    function setLeaveMode() {
+      if (!canCreate) return;
+
+      const hoursMode = byId("employeeLeaveDuration").value === "hours";
+
+      byId("leaveHoursBox").style.display = hoursMode ? "block" : "none";
+      byId("leaveEndDateBox").style.display = hoursMode ? "none" : "block";
+
+      byId("employeeLeaveEndDate").required = !hoursMode;
+      byId("employeeLeaveStartTime").required = hoursMode;
+      byId("employeeLeaveEndTime").required = hoursMode;
+
+      if (hoursMode) {
+        byId("employeeLeaveEndDate").value =
+          byId("employeeLeaveStartDate").value;
+      }
+    }
+
+    async function loadEmployeeDetails() {
+      const [sessionsResult, movementsResult, leavesResult] =
+        await Promise.all([
+          db.from("attendance_sessions")
+            .select("*")
+            .eq("employee_id", employee.id)
+            .order("started_at", { ascending: false })
+            .limit(300),
+
+          db.from("attendance_records")
+            .select("*")
+            .eq("employee_id", employee.id)
+            .order("recorded_at", { ascending: false })
+            .limit(500),
+
+          db.from("employee_leaves")
+            .select("*")
+            .eq("employee_id", employee.id)
+            .order("start_date", { ascending: false })
+            .limit(300)
+        ]);
+
+      if (sessionsResult.error) throw sessionsResult.error;
+      if (movementsResult.error) throw movementsResult.error;
+      if (leavesResult.error) throw leavesResult.error;
+
+      const sessions = sessionsResult.data || [];
+      const movements = movementsResult.data || [];
+      const leaves = leavesResult.data || [];
+
+      byId("employeeDetailSessions").innerHTML =
+        sessions.map(item => {
+          const seconds = Math.max(0, Number(item.duration_seconds) || 0);
+          const duration = Math.floor(seconds / 3600) + " ساعة و" +
+            Math.floor((seconds % 3600) / 60) + " دقيقة";
+
+          return `
+            <div style="border-bottom:1px solid #ddd;padding:10px;">
+              <strong>${item.status === "open" ? "جلسة مفتوحة" : "جلسة منتهية"}</strong>
+              <p>بدء الدوام: ${esc(formatDate(item.started_at))}</p>
+              <p>انتهاء الدوام: ${item.ended_at ? esc(formatDate(item.ended_at)) : "لم ينتهِ بعد"}</p>
+              <p>المدة: ${item.duration_seconds != null ? duration : "غير متوفرة"}</p>
+              <p>إغلاق تلقائي: ${item.auto_closed ? "نعم" : "لا / غير مسجل"}</p>
+            </div>
+          `;
+        }).join("") || "<p>لا توجد جلسات دوام.</p>";
+
+      byId("employeeDetailMovements").innerHTML =
+        movements.map(item => `
+          <div style="border-bottom:1px solid #ddd;padding:10px;">
+            <strong>${item.attendance_type === "check_in" ? "بدء الدوام" : "إنهاء الدوام"}</strong>
+            <p>الوقت: ${esc(formatDate(item.recorded_at))}</p>
+            <p>دقة الموقع: ${item.accuracy == null ? "غير متوفرة" : esc(item.accuracy) + " متر"}</p>
+          </div>
+        `).join("") || "<p>لا توجد حركات مسجلة.</p>";
+
+      byId("employeeDetailLeaves").innerHTML =
+        leaves.map(item => {
+          const types = {
+            monthly: "شهرية",
+            personal: "شخصية",
+            sick: "مرضية",
+            annual: "سنوية"
+          };
+
+          return `
+            <div style="border-bottom:1px solid #ddd;padding:10px;">
+              <strong>${esc(types[item.leave_type] || item.leave_type)}</strong>
+              <p>الحالة: ${item.status === "cancelled" ? "ملغاة" : "فعالة"}</p>
+              <p>المدة: ${item.duration_type === "hours" ? "بالساعات" : "بالأيام"}</p>
+              <p>من: ${esc(item.start_date)} ${item.start_time ? esc(item.start_time) : ""}</p>
+              <p>إلى: ${esc(item.end_date)} ${item.end_time ? esc(item.end_time) : ""}</p>
+              <p>السبب: ${esc(item.reason || "غير محدد")}</p>
+
+              ${canEdit && item.status === "active" ? `
+                <button type="button" data-edit-leave="${esc(item.id)}"
+                  style="${btnStyle("#0d6efd")}">تعديل</button>
+                <button type="button" data-cancel-leave="${esc(item.id)}"
+                  style="${btnStyle("#dc3545")}">إلغاء الإجازة</button>
+              ` : ""}
+            </div>
+          `;
+        }).join("") || "<p>لا توجد إجازات مسجلة.</p>";
+
+      modal._leaves = leaves;
+    }
+
+    modal.addEventListener("change", event => {
+      if (event.target.id === "employeeLeaveDuration") setLeaveMode();
+
+      if (
+        event.target.id === "employeeLeaveStartDate" &&
+        byId("employeeLeaveDuration")?.value === "hours"
+      ) {
+        byId("employeeLeaveEndDate").value = event.target.value;
+      }
+    });
+
+    modal.addEventListener("click", async event => {
+      if (event.target.closest("[data-close-details]")) {
+        modal.remove();
+        return;
+      }
+
+      if (event.target.closest("[data-reset-leave]")) {
+        resetLeaveForm();
+        return;
+      }
+
+      const editButton = event.target.closest("[data-edit-leave]");
+      if (editButton && canEdit) {
+        const leave = (modal._leaves || []).find(
+          item => item.id === editButton.dataset.editLeave
+        );
+        if (!leave) return;
+
+        byId("employeeLeaveId").value = leave.id;
+        byId("employeeLeaveType").value = leave.leave_type;
+        byId("employeeLeaveDuration").value = leave.duration_type;
+        byId("employeeLeaveStartDate").value = leave.start_date;
+        byId("employeeLeaveEndDate").value = leave.end_date;
+        byId("employeeLeaveStartTime").value = leave.start_time || "";
+        byId("employeeLeaveEndTime").value = leave.end_time || "";
+        byId("employeeLeaveReason").value = leave.reason || "";
+
+        byId("leaveFormTitle").textContent = "تعديل الإجازة";
+        byId("employeeLeaveSave").textContent = "حفظ التعديلات";
+        setLeaveMode();
+        byId("employeeLeaveForm").scrollIntoView({behavior:"smooth"});
+        return;
+      }
+
+      const cancelButton = event.target.closest("[data-cancel-leave]");
+      if (cancelButton && canEdit) {
+        if (!confirm("هل تريد إلغاء هذه الإجازة؟")) return;
+
+        cancelButton.disabled = true;
+
+        const { error } = await db.from("employee_leaves")
+          .update({status:"cancelled"})
+          .eq("id", cancelButton.dataset.cancelLeave);
+
+        if (error) {
+          alert("تعذر إلغاء الإجازة: " + error.message);
+          cancelButton.disabled = false;
+          return;
+        }
+
+        await loadEmployeeDetails();
+        alert("تم إلغاء الإجازة.");
+      }
+    });
+
+    if (canCreate) {
+      byId("employeeLeaveForm").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const message = byId("employeeLeaveMessage");
+        const saveButton = byId("employeeLeaveSave");
+        const duration = byId("employeeLeaveDuration").value;
+        const startDate = byId("employeeLeaveStartDate").value;
+        const endDate = duration === "hours"
+          ? startDate
+          : byId("employeeLeaveEndDate").value;
+
+        const startTime = duration === "hours"
+          ? byId("employeeLeaveStartTime").value : null;
+        const endTime = duration === "hours"
+          ? byId("employeeLeaveEndTime").value : null;
+
+        if (!startDate || !endDate || (duration === "hours" &&
+            (!startTime || !endTime || startTime >= endTime))) {
+          message.textContent = "تحقق من التاريخ والساعات المدخلة.";
+          return;
+        }
+
+        if (duration === "days" && startDate > endDate) {
+          message.textContent = "تاريخ النهاية يجب ألا يسبق البداية.";
+          return;
+        }
+
+        saveButton.disabled = true;
+
+        try {
+          const {data: authData, error: authError} = await db.auth.getUser();
+          if (authError || !authData?.user) throw new Error("تعذر التحقق من المستخدم.");
+
+          const payload = {
+            employee_id: employee.id,
+            leave_type: byId("employeeLeaveType").value,
+            duration_type: duration,
+            start_date: startDate,
+            end_date: endDate,
+            start_time: startTime,
+            end_time: endTime,
+            reason: byId("employeeLeaveReason").value.trim() || null
+          };
+
+          const leaveId = byId("employeeLeaveId").value;
+          let result;
+
+          if (leaveId && canEdit) {
+            result = await db.from("employee_leaves")
+              .update(payload).eq("id", leaveId);
+          } else {
+            payload.created_by = authData.user.id;
+            result = await db.from("employee_leaves").insert(payload);
+          }
+
+          if (result.error) throw result.error;
+
+          message.textContent = "تم حفظ الإجازة بنجاح.";
+          message.style.color = "green";
+          resetLeaveForm();
+          await loadEmployeeDetails();
+
+        } catch (error) {
+          message.textContent = "تعذر حفظ الإجازة: " + error.message;
+          message.style.color = "red";
+        } finally {
+          saveButton.disabled = false;
+        }
+      });
+
+      setLeaveMode();
+    }
+
+    try {
+      await loadEmployeeDetails();
+    } catch (error) {
+      byId("employeeDetailSessions").textContent = "تعذر التحميل: " + error.message;
+      byId("employeeDetailMovements").textContent = "تعذر التحميل: " + error.message;
+      byId("employeeDetailLeaves").textContent = "تعذر التحميل: " + error.message;
+    }
+  }
+
+
+  // =====================================
   // تنسيقات الواجهة
   // =====================================
 
