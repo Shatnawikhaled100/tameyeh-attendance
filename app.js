@@ -2000,15 +2000,17 @@ function renderAttendance(records) {
           <div style="${cardStyle()}">
             <h3>الحضور والانصراف</h3>
 
-            <button
-              id="checkInButton"
-              style="${btnStyle()}"
-            >بصمة بدء الدوام</button>
+          <button
+  id="checkInButton"
+  disabled
+  style="${btnStyle()}"
+>بصمة بدء الدوام</button>
 
-            <button
-              id="checkOutButton"
-              style="${btnStyle()}"
-            >بصمة إنهاء الدوام</button>
+         <button
+  id="checkOutButton"
+  disabled
+  style="${btnStyle()}"
+>بصمة إنهاء الدوام</button>
 
             <p>
               حالة الدوام:
