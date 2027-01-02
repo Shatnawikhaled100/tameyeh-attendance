@@ -664,96 +664,102 @@ async function invokeGpsAction(position, action) {
 
 
   // قراءة الجلسة المفتوحة وعرض حالتها ومدة الدوام
-  async function refreshAttendancePanel(employeeId, prefix) {
-    const state = document.getElementById(prefix + "AttendanceState");
-    const startTime = document.getElementById(prefix + "AttendanceStartTime");
-    const duration = document.getElementById(prefix + "AttendanceDuration");
 
-    const checkInButton = document.getElementById(
-      prefix === "employee" ? "checkInButton" : "managerCheckInButton"
-    );
 
-    const checkOutButton = document.getElementById(
-      prefix === "employee" ? "checkOutButton" : "managerCheckOutButton"
-    );
+async function refreshAttendancePanel(employeeId, prefix) {
+  const state = document.getElementById(prefix + "AttendanceState");
+  const startTime = document.getElementById(prefix + "AttendanceStartTime");
+  const duration = document.getElementById(prefix + "AttendanceDuration");
 
-    if (!state || !startTime || !duration || !employeeId) return;
+  const checkInButton = document.getElementById(
+    prefix === "employee" ? "checkInButton" : "managerCheckInButton"
+  );
 
-    try {
-      const { data, error } = await db
-        .from("attendance_sessions")
-        .select("id, started_at, status")
-        .eq("employee_id", employeeId)
-        .eq("status", "open")
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+  const checkOutButton = document.getElementById(
+    prefix === "employee" ? "checkOutButton" : "managerCheckOutButton"
+  );
 
-      if (error) throw error;
+  if (!state || !startTime || !duration || !employeeId) return;
 
-      if (data) {
-        currentAttendanceStartedAt = data.started_at;
+  try {
+    const { data: lastRecord, error } = await db
+      .from("attendance_records")
+      .select("attendance_type, recorded_at")
+      .eq("employee_id", employeeId)
+      .order("recorded_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-        state.textContent = "أنت على رأس الدوام";
-        state.style.color = "green";
+    if (error) throw error;
 
-        startTime.textContent = formatDate(data.started_at);
-        duration.textContent = formatAttendanceDuration(data.started_at);
+    const isWorking =
+      lastRecord?.attendance_type === "check_in";
 
-        if (checkInButton) checkInButton.disabled = true;
-     if (checkOutButton) {
-  checkOutButton.disabled = false;
-  checkOutButton.style.opacity = "1";
-  checkOutButton.style.cursor = "pointer";
-  checkOutButton.removeAttribute("disabled");
-}
+    if (isWorking) {
+      currentAttendanceStartedAt = lastRecord.recorded_at;
 
-      } else {
-        currentAttendanceStartedAt = null;
+      state.textContent = "أنت على رأس الدوام";
+      state.style.color = "green";
 
-        state.textContent = "لا يوجد دوام مفتوح حالياً";
-        state.style.color = "#b7791f";
+      startTime.textContent = formatDate(lastRecord.recorded_at);
+      duration.textContent =
+        formatAttendanceDuration(lastRecord.recorded_at);
 
-        startTime.textContent = "—";
-        duration.textContent = "00:00:00";
+    } else {
+      currentAttendanceStartedAt = null;
 
-        if (checkInButton) checkInButton.disabled = false;
-        if (checkOutButton) checkOutButton.disabled = true;
-      }
+      state.textContent = "لا يوجد دوام مفتوح حالياً";
+      state.style.color = "#b7791f";
 
-      if (attendanceTimerInterval !== null) {
-        clearInterval(attendanceTimerInterval);
-      }
-
-      if (attendanceRefreshInterval !== null) {
-        clearInterval(attendanceRefreshInterval);
-      }
-
-      attendanceTimerInterval = setInterval(() => {
-        const timer = document.getElementById(
-          prefix + "AttendanceDuration"
-        );
-
-        if (timer && currentAttendanceStartedAt) {
-          timer.textContent = formatAttendanceDuration(
-            currentAttendanceStartedAt
-          );
-        }
-      }, 1000);
-
-      attendanceRefreshInterval = setInterval(() => {
-        refreshAttendancePanel(employeeId, prefix);
-      }, GPS_SEND_INTERVAL);
-
-    } catch (error) {
-      console.error("Attendance session refresh error:", error);
-
-      state.textContent =
-        "تعذر تحميل حالة الدوام: " + (error.message || "");
-
-      state.style.color = "red";
+      startTime.textContent = "—";
+      duration.textContent = "00:00:00";
     }
+
+    if (checkInButton) {
+      checkInButton.disabled = isWorking;
+      checkInButton.style.opacity = isWorking ? "0.5" : "1";
+      checkInButton.style.cursor = isWorking ? "not-allowed" : "pointer";
+    }
+
+    if (checkOutButton) {
+      checkOutButton.disabled = !isWorking;
+      checkOutButton.style.opacity = isWorking ? "1" : "0.5";
+      checkOutButton.style.cursor = isWorking ? "pointer" : "not-allowed";
+    }
+
+    if (attendanceTimerInterval !== null) {
+      clearInterval(attendanceTimerInterval);
+    }
+
+    if (attendanceRefreshInterval !== null) {
+      clearInterval(attendanceRefreshInterval);
+    }
+
+    attendanceTimerInterval = setInterval(() => {
+      const timer = document.getElementById(
+        prefix + "AttendanceDuration"
+      );
+
+      if (timer && currentAttendanceStartedAt) {
+        timer.textContent = formatAttendanceDuration(
+          currentAttendanceStartedAt
+        );
+      }
+    }, 1000);
+
+    attendanceRefreshInterval = setInterval(() => {
+      refreshAttendancePanel(employeeId, prefix);
+    }, GPS_SEND_INTERVAL);
+
+  } catch (error) {
+    console.error("Attendance records refresh error:", error);
+
+    state.textContent =
+      "تعذر تحميل حالة الدوام: " + (error.message || "");
+
+    state.style.color = "red";
   }
+}
 
   // تنفيذ بصمة بدء أو إنهاء الدوام
   async function performAttendanceAction(
