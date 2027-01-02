@@ -1877,7 +1877,8 @@ refreshAttendancePanel(managerEmployee.id, "manager");
     }
 
     function renderEmployees(employees) {
-      const container = document.getElementById("employeesContent");
+     
+ const container = document.getElementById("employeesContent");
       if (!container) return;
 
       container.innerHTML = employees.map(employee => `
@@ -1885,6 +1886,12 @@ refreshAttendancePanel(managerEmployee.id, "manager");
           <strong>${employeeName(employee)}</strong>
           <p>الرقم الوظيفي: ${employeeNumber(employee)}</p>
           <p>الحالة: ${employee.is_active ? "نشط" : "غير نشط"}</p>
+<button
+  type="button"
+  data-manager-employee-details="${esc(employee.id)}"
+  style="${btnStyle("#6c757d")}">
+  تفاصيل الموظف
+</button>
 <button
   type="button"
   data-manager-employee-details="${esc(employee.id)}"
