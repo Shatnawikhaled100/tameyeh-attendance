@@ -1236,7 +1236,21 @@ function cardStyle() {
       loadAdminEmployees;
 
     // تعطيل وتفعيل حساب الموظف
-    employeeList.addEventListener("click", async event => {
+   employeeList.addEventListener("click", event => {
+  const button = event.target.closest("[data-open-employee-details]");
+  if (!button) return;
+
+  const employee = allAdminEmployees.find(
+    e => String(e.id) === String(button.dataset.openEmployeeDetails)
+  );
+
+  if (employee) {
+    openEmployeeDetails(employee, {
+      canCreate: true,
+      canEdit: true
+    });
+  }
+}); employeeList.addEventListener("click", async event => {
       const button = event.target.closest("[data-employee-action]");
       if (!button) return;
 
