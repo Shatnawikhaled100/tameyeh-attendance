@@ -754,7 +754,12 @@ function cardStyle() {
         duration.textContent = formatAttendanceDuration(data.started_at);
 
         if (checkInButton) checkInButton.disabled = true;
-        if (checkOutButton) checkOutButton.disabled = false;
+     if (checkOutButton) {
+  checkOutButton.disabled = false;
+  checkOutButton.style.opacity = "1";
+  checkOutButton.style.cursor = "pointer";
+  checkOutButton.removeAttribute("disabled");
+}
 
       } else {
         currentAttendanceStartedAt = null;
