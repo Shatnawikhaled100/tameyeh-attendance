@@ -1154,7 +1154,16 @@ async function refreshAttendancePanel(employeeId, prefix) {
             data-employee-id="${esc(employee.id)}"
             style="${btnStyle(employee.is_active ? "#dc3545" : "#198754")}">
             ${employee.is_active ? "تعطيل الحساب" : "إعادة تفعيل الحساب"}
-          </button>
+                   </button>
+
+          ${employee.is_active === false ? `
+            <button
+              type="button"
+              data-delete-employee="${esc(employee.id)}"
+              style="${btnStyle("#8b0000")}">
+              حذف نهائي
+            </button>
+          ` : ""}
 
         </div>
       `).join("");
