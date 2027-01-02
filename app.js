@@ -1167,6 +1167,12 @@ function cardStyle() {
           </p>
 
           <p>الهاتف: ${esc(employee.phone || "غير مسجل")}</p>
+<button
+  type="button"
+  data-open-employee-details="${esc(employee.id)}"
+  style="${btnStyle("#6c757d")}">
+  تفاصيل الموظف
+</button>
           <p>الفرع: ${esc(branchName(employee.branch_id))}</p>
 
           <p>الصفة:
